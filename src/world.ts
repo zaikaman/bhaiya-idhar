@@ -514,8 +514,13 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
       ctx.fillStyle = 'white'
       ctx.fillText(labels[i], tag.x, tag.y + 1)
     })
-    let image = ctx.canvas.toDataURL('image/jpeg', 0.91)
-    if (image.length > 740000) image = ctx.canvas.toDataURL('image/jpeg', 0.76)
+    // Ink the tags at full resolution, then shrink the complete picture once.
+    // The composer and the vision provider still receive the same exact JPEG.
+    const scale = Math.min(1, 960 / Math.max(W, H))
+    const photo = sheet(Math.round(W * scale), Math.round(H * scale))
+    photo.imageSmoothingQuality = 'high'
+    photo.drawImage(ctx.canvas, 0, 0, photo.canvas.width, photo.canvas.height)
+    const image = photo.canvas.toDataURL('image/jpeg', 0.8)
     return { people, answer: labels[w.people.indexOf(w.me)], image }
   }
   return {

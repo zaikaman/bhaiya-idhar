@@ -19,7 +19,7 @@ npm run dev
 
 Open [Hostel Gate 3](http://127.0.0.1:3000). The dev command starts Vite and the API together. No key is required for local practice.
 
-For live vision, copy `.env.example` to `.env` if you don't already have one. Set `AI_API_KEY` and restart the server. Keep `AI_BASE_URL=https://cheapkeyai.shop/v1` and `AI_MODEL=gpt-6-luna`. Only the Node process reads these variables. Never prefix them with `VITE_`.
+For live vision, copy `.env.example` to `.env` if you don't already have one. Set `AI_API_KEY` and restart the server. The example uses `AI_BASE_URL=https://cheapkeyai.shop/v1` and `AI_MODEL=gemini-3.5-flash-lite`. Restart the server after changing models. Only the Node process reads these variables. Never prefix them with `VITE_`.
 
 ## Play
 
@@ -51,7 +51,7 @@ Three sent misses or cold rice end a night. Vague clues cost three seconds, no m
 
 ## What the rider actually sees
 
-The browser runs a 60 Hz TypeScript simulation. Canvas 2D layers a painted backdrop, animated street props, a depth-sorted cast and foreground art. The character rigs use vector paths with separate joints, faces and props. The street caches its stationary artwork and limits backing resolution on high-density displays. The heads-up display is HTML. On **Look now!** an offscreen render freezes the same instant and shuffles A–L under the visible candidates. The game shows that exact JPEG before submission. The tag map and the identity of your student stay in the browser.
+The browser runs a 60 Hz TypeScript simulation. Canvas 2D layers a painted backdrop, animated street props, a depth-sorted cast and foreground art. The character rigs use vector paths with separate joints, faces and props. The street caches its stationary artwork and limits backing resolution on high-density displays. The heads-up display is HTML. On **Look now!** an offscreen render freezes the same instant and shuffles A–L under the visible candidates. The game scales the labelled picture to 960 pixels on its longest edge and shows that exact JPEG before submission. The tag map and the identity of your student stay in the browser.
 
 The Express endpoint `POST /api/identify` accepts only `requestId`, `allowedLabels`, `sceneDataUrl` and `clue`. It validates the JPEG with Sharp and sends a single Chat Completions request to the configured external provider. The model returns a set of matching letters. The browser checks that set against its private snapshot. A valid wrong answer stands. Jokes and scorekeeping are local. The game server does not persist clues or images. Leave personal information out of clues.
 

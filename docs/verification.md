@@ -1,6 +1,10 @@
 # Gate 3 playtest notes
 
-## Recorded live run
+## Gemini 3.5 Flash Lite trial
+
+After an initial 24-second timeout, seven full-size calls completed in a median 9.9 seconds. Seven smaller test pictures took a median 5.0 seconds. Both batches matched five sole non-wavers, all twelve black shirts and the student beside the yellow scooter. The smaller-photo trial used a separate resize script and one request used minimal reasoning. The game uses the provider default and exports a JPEG with a 960-pixel longest edge. Two new browser trials of “Both hands up” on desktop and emulated phone each took about eight seconds and identified the right player. Latency and accuracy can vary.
+
+## Recorded live run with gpt-6-luna
 
 A locally served production build completed the four nights using the configured external model. The browser recording is 88 seconds after cutting waits, with an original music track and captions added in editing. The video labels shortened AI waits. All player movements, clues and model replies come from gameplay. The local demo is `demo/Bhaiya-Idhar-Comic.mp4`. A separate 23.6-second recording from a later build, `demo/Gate-3-Opening.mp4`, shows the revised crowd reveal and the fly mini-game. Both are excluded from Git.
 
