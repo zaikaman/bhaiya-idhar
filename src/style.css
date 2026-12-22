@@ -1481,6 +1481,28 @@ body:has(dialog[open]) #fly {
 .verdict .speech {
   position: relative;
 }
+/* Keep the match count and order in the wide centre of the balloon. */
+.verdict .speech {
+  border-radius: 34% 38% 34% 38% / 52% 46% 54% 48%;
+  padding: 0.72em 1.9em 0.85em;
+  line-height: 1.16;
+}
+.verdict .speech strong {
+  display: block;
+  margin: 0 0 0.18em;
+  font-size: 0.96em;
+}
+.verdict .speech small {
+  font-size: clamp(13px, 0.72em, 16px);
+  line-height: 1.2;
+}
+@media (max-width: 600px), (max-height: 480px) {
+  .verdict .speech {
+    font-size: 17px;
+    border-radius: 24% 28% 24% 28% / 46% 40% 46% 40%;
+    padding: 0.68em 1.5em 0.8em;
+  }
+}
 #joke .speech:before,
 .verdict .speech:before {
   content: '';
@@ -1488,7 +1510,7 @@ body:has(dialog[open]) #fly {
   display: block;
   width: 26px;
   height: 27px;
-  background: var(--paper);
+  background: #fff6da;
   top: -23px;
   left: 44%;
   clip-path: polygon(0 100%, 100% 0, 66% 100%);
