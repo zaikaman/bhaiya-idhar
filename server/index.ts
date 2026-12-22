@@ -5,6 +5,7 @@ if(existsSync('.env')) process.loadEnvFile()
 const vision=!!(process.env.AI_API_KEY&&process.env.AI_BASE_URL&&process.env.AI_MODEL)
 const app=express()
 app.disable('x-powered-by')
+app.use('/wasm',express.static('node_modules/@mediapipe/tasks-vision/wasm'))
 app.get('/api/status',(_,res)=>res.set('Cache-Control','no-store').json({vision}))
 const counts=new Map<string,number>()
 let busy=0,total=0
@@ -37,4 +38,5 @@ if(process.argv.includes('--dev')){
 }else app.use(express.static('dist'))
 const port=Number(process.env.PORT||3000)
 app.listen(port,process.argv.includes('--dev')?'127.0.0.1':'0.0.0.0',()=>console.log('Bhaiya, Idhar! http://127.0.0.1:'+port))
+
 

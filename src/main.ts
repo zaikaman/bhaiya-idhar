@@ -1,14 +1,344 @@
-import {create,step} from './game'
-import {makeWorld} from './world'
-const w=create(),view=makeWorld(document.querySelector('canvas')!,w)
-let wave=false,frozen=false
+import '@fontsource/lilita-one/latin-400.css'
+import '@fontsource-variable/instrument-sans'
+import './style.css'
+import {create,step,names,penalty,tick,gap,heat,parade,type Pose} from './game'
+import {makeWorld,type Shot} from './world'
+import {descriptive,validLetters} from './contract'
+import {local} from './local'
+import {sound,notes} from './sound'
+import * as cam from './webcam'
+import {btn,icon,food,samosa,title,message} from './ui'
+
+type Phase='title'|'intro'|'street'|'frozen'|'asking'|'error'|'reveal'|'won'|'lost'|'receipt'
+const $=(id:string)=>document.getElementById(id)!
+const canvas=document.querySelector('canvas')!,main=document.querySelector('main')!,modal=document.querySelector('dialog')!
+const get=(key:string)=>{try{return localStorage.getItem('bhaiya:'+key)}catch{return null}}
+const save=(key:string,v:string)=>{try{localStorage.setItem('bhaiya:'+key,v)}catch{}}
+let muted=get('mute')==='true',toggle=get('toggle')==='true',relaxed=get('relax')==='true',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let phase:Phase='title',configured=false,practice=false,solo=false,age=0,paused=false,marker=0
+let failures=0,sent=0,scores:number[]=[],bestClue='',bestValue=0,best=0,last='',draft='',tip='',result='',labels:string[]=[],shot:Shot
+let request:AbortController|undefined,queued:(()=>void)|undefined
+let w=create(0,innerWidth<innerHeight*.92),view:ReturnType<typeof makeWorld>
+const keys=new Set<string>(),holds=new Map<number,Pose>()
+let latched:Pose='idle',joystick=-1,jx=0,jz=0
+const gestures:Record<string,Pose>={Space:'wave',KeyQ:'dance',KeyE:'up'}
+const poseName={idle:'standing still',wave:'waving',up:'both hands up',dance:'dancing'}
+const mode=()=>practice?'Local practice':'AI vision'
+const score=()=>scores.reduce((a,b)=>a+b,0)
+const speak=(text:string)=>{$('announce').textContent=text}
+const smallBtn=(id:string,label:string,i:Parameters<typeof btn>[2])=>btn(id,label,i,'circle')
+const tools=()=>'<div class="tools">'+smallBtn('mute',muted?'Sound on':'Mute',muted?'VolumeX':'Volume2')+(phase==='title'?smallBtn('help','How to play','CircleHelp'):smallBtn('pause','Pause','Pause'))+'</div>'
+const suggestions=()=>{
+ const a=w.me.pose==='up'?'Both hands up':w.me.pose==='dance'?'I’m dancing':w.me.pose==='wave'?'I’m waving':w.night===1?'Only one not waving':'Hands down'
+ const b=['Yellow scooter ke paas','Chai stall ke paas','Red postbox ke paas','Dancing near the gate'][w.night]
+ const c=w.night===0?'Black T-shirt':w.night===1?'I’m waving':w.night===2?'Yellow scooter ke paas':'Hands up near the postbox'
+ return [...new Set([a,b,c,'Black T-shirt'])].slice(0,3)
+}
+const objectives=['Stand by the yellow scooter or strike a pose.','Hold Wave until everyone joins in.','Lose your friends. Try the red postbox.','Wait for a gap. Combine a place and pose.']
+function describe(){
+ const m=w.me,near=w.props.filter(l=>gap(m,l)<1.8).map(l=>l.name)
+ const counts=Object.keys(poseName).map(k=>[w.others.filter(p=>p.pose===k).length,poseName[k as Pose]]).filter(a=>a[0]).map(a=>a.join(' '))
+ return 'You’re '+poseName[m.pose]+', '+(m.z>1.5?'front':m.z< -1.5?'back':'middle')+' '+(m.x>1?'right':m.x< -1?'left':'centre')+(near.length?' near the '+near.join(' and '):'')+'. Others — '+counts.join(', ')+'.'
+}
+function reset(){
+ keys.clear();holds.clear();latched='idle';joystick=-1;jx=jz=0;w.destination=null
+}
+function change(next:Phase){
+ phase=next;age=0;reset();render()
+}
+function status(){
+ const name=solo?'Copycat practice':'Night '+(w.night+1)+' / 4'
+ return `<header><div class="order"><strong>${name}</strong> <span>${names[w.night]}</span><small id="objective">${objectives[w.night]}</small></div><div class="heat">${food}<div><b id="seconds"></b><div id="pips" aria-label="${3-failures} clues left">${'●'.repeat(3-failures)}${'○'.repeat(failures)}</div></div></div>${tools()}</header>`
+}
+function render(){
+ document.body.className=phase+(reduced?' reduced':'')
+ let html=''
+ if(phase==='title'){
+ html=`<header><div class="loc">${icon('MapPin')}Hostel Gate 3 <i></i> 11:47 PM</div>${tools()}</header>
+ <section class="start">${title}<div class="call"><div class="caller"><div class="ringing">${icon('PhoneCall')}</div><div><b>Ravi</b> · Food delivery<small>Incoming call<span>…</span></small></div></div>
+ ${btn('answer','Answer call','Phone','yellow')}</div><p>Get Ravi to spot you before your biryani gets cold.</p></section>
+ <footer><span id="mode">${mode()}</span>${btn('practice','Practice copycats','Play','link')}</footer>`
+ }else if(phase==='intro'){
+ html='<header>'+btn('skip','Skip','ChevronRight')+tools()+'</header><div id="joke"></div>'
+ }else if(phase==='street'||phase==='reveal'){
+ html=status()+'<div class="marker" id="you">YOU</div><div id="hint"></div>'
+ if(phase==='street')html+=`<section class="dock">
+ <div class="utility">${btn('find','Find me','LocateFixed','','R')}${btn('cam',cam.active?'Camera off':'Use camera',cam.active?'VideoOff':'Video')}</div>
+ <div id="stick" aria-label="Drag to move"><div>${icon('Move')}</div></div>
+ <div class="actions"><small>${toggle?'Tap to toggle':'Hold a pose'}</small>${btn('wave','Wave','Hand','','Space')}${btn('up','Hands up','PersonStanding','','E')}${btn('dance','Dance','Music2','','Q')}</div>
+ ${btn('look','Look now!','Camera','yellow','F')}</section><div id="walk">WASD / arrows · Tap the street to move</div>`
+ else html+=`<div class="verdict">${message(mode()+' · '+labels.length+' match'+(labels.length===1?'':'es'),result,last)}</div>`
+ }else if(['frozen','asking','error'].includes(phase)){
+ html=`<div class="photoTop"><b>${icon('ScanFace')} Ravi sees this moment</b>${smallBtn('describe','Describe scene','Eye')}${tools()}</div>
+ <div class="photo"><img id="shot" alt="Ravi’s exact frozen view, with letter tags" /></div>
+ <section class="composer">
+ <div class="note">${mode()} · Describe the person, not the letter.</div>
+ <div id="notice" role="status"></div>
+ ${phase==='asking'?'<h2>Ravi is looking…</h2>':phase==='error'?'<p>AI unavailable. Your shot and heat are safe.</p><div class="row">'+btn('retake','Retake')+btn('local','Continue locally')+btn('retryAI','Retry AI','RotateCcw','yellow')+'</div>':
+ '<div class="quick">'+suggestions().map((s,i)=>btn('suggest'+i,s)).join('')+'</div><form>'+btn('retake','Retake','RotateCcw')+'<input id="clue" autocomplete="off" aria-label="Your clue" maxlength="120" placeholder="I’m the one…" enterkeyhint="send"><button class="yellow" id="send">'+icon('Send')+'<span>Send clue</span></button></form>'}
+ <small>${practice?'Local matching on this device.':'Your clue and game image go to an external AI service. Leave out personal details.'}</small></section>`
+ }else{
+ const receipt=phase==='receipt',won=phase==='won',end=receipt||solo&&won
+ html=`<section class="ticket"><strong>${icon('ReceiptText')} ${mode()} · ${relaxed?'Relaxed':'Timed'}</strong>
+ <h2>${receipt?'Delivered!':won?'Haan! Mil gaye.':w.left<=0?'Cold case.':'Rahul signed for it.'}</h2>
+ <p>${receipt?'Delivery instructions saved. Roommate problem unresolved.':won?'Found you! '+['The scooter was yellow. Your directions were finally clear.','Eleven volunteers. One unpaid choreographer.','Friendship ended. Biryani secured.','The baraat sends its regards.'][w.night]:w.left<=0?'Your biryani is now a rice salad.': 'He knew your name, room number and exact spice tolerance.'}</p>
+ <div class="bill">${receipt?'<div>4 nights cleared <b>'+sent+' clues sent</b></div><div>Samosas <b>'+score()+' / 12</b></div><div>Personal best <b>'+best+' / 12</b></div><small>Best clue</small><q id="quote"></q>':
+ won?'<div>Night '+(w.night+1)+' · '+(failures+1)+' clue'+(failures?'s':'')+' <b>'+samosa.repeat(3-failures)+'</b></div><div>'+(solo?'Practice score':'Total samosas')+'<b>'+score()+' / '+(solo?3:12)+'</b></div>':'<b>Try this</b><p>'+objectives[w.night]+'</p>'}</div>
+ ${end?btn('again',solo?'Replay copycats':'Play again','RotateCcw','yellow')+btn(solo?'restart':'practice',solo?'Start campaign':'Replay copycats','Play','link'):won?btn('next','Next night  ·  #'+(4748+w.night),'ArrowRight','yellow'):btn('retry','Try again','RotateCcw','yellow')+btn('restart','Restart run',undefined,'link')}
+ ${btn('home','Back to gate',undefined,'link')}</section>`
+ }
+ main.innerHTML=html
+ if($('quote'))$('quote').textContent=bestClue
+ if($('shot'))($('shot') as HTMLImageElement).src=shot.image
+ if($('clue')){
+ const field=$('clue') as HTMLInputElement
+ field.value=draft;field.oninput=()=>{draft=field.value;$('notice').textContent=''}
+ field.form!.onsubmit=e=>{e.preventDefault();submit()}
+ field.focus({preventScroll:true})
+ }
+ if(['won','lost','receipt'].includes(phase))main.querySelector('button')?.focus({preventScroll:true})
+ if($('seconds'))updateHUD()
+}
+
+function round(n:number,intro=false){
+ request?.abort();queued=undefined;view?.dispose()
+ w=create(n,innerWidth<innerHeight*.92)
+ view=makeWorld(canvas,w)
+ marker=99;tip='';last='';draft='';failures=0;labels=[]
+ change(intro?'intro':'street')
+}
+function begin(copy=false,intro=false){
+ solo=copy;practice=copy||!configured;scores=[];sent=0;bestClue='';bestValue=0
+ sound(!muted);notes([660,880,0,660,880])
+ if(copy)round(1)
+ else round(0,intro)
+}
+function home(){
+ cam.stop();begin(false);change('title')
+}
+function freeze(){
+ if(phase!=='street')return
+ w.started=true
+ view.draw()
+ try{shot=view.capture()}catch{tip='Ravi can’t see you behind that crowd. Step into the open.';marker=w.time+2;return}
+ notes([131,64],.045,'square');draft='';change('frozen')
+}
+function resolve(matches:string[]){
+ const n=matches.length
+ labels=matches;sent++
+ const won=n===1&&labels[0]===shot.answer
+ const loss=won?0:penalty(n)
+ if(!won){failures++;if(!relaxed)w.left=Math.max(0,w.left-loss)}
+ result=won?'Found you!':n===0?'Nobody. Even the dog looked away.':n===1?'He says he’s your roommate. Is that good enough?':n===12?'Excellent. I’ll cut the egg into twelve.':'I’ve got '+n+' volunteers, boss.'
+ last=won?'Order #'+(4747+w.night)+' · Handing over the biryani…':(relaxed?'':'−'+loss+'s · ')+(3-failures)+' clues left'
+ speak(result+' '+last);notes(won?[440,550,660,880]:[293,233,164])
+ change('reveal')
+}
+async function submit(forceLocal=false){
+ if(!['frozen','error'].includes(phase))return
+ draft=draft.trim()
+ if(!descriptive(draft)){$('notice').textContent='Describe a gesture or a landmark. No letters or instructions.';return}
+ if(forceLocal)practice=true
+ if(practice){
+ const list=local(draft,shot.people,w.props)
+ if(list===null){change('frozen');$('notice').textContent='Try a quick clue. Local practice knows poses and landmarks.';return}
+ resolve(list);return
+ }
+ change('asking')
+ const controller=request=new AbortController()
+ const requestId=crypto.randomUUID(),allowedLabels=shot.people.map(p=>p.label).sort()
+ const timer=setTimeout(()=>controller.abort(),9000)
+ let done=()=>change('error')
+ try{
+ const r=await fetch('/api/identify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clue:draft,sceneDataUrl:shot.image,requestId,allowedLabels}),signal:controller.signal})
+ const data=await r.json()
+ if(r.ok&&data.requestId===requestId&&data.mode==='vision'&&validLetters(data.matches)&&data.matches.every((x:string)=>allowedLabels.includes(x)))done=()=>resolve(data.matches)
+ }catch{}finally{clearTimeout(timer)}
+ if(request!==controller||phase as Phase!=='asking')return
+ request=undefined
+ if(paused)queued=done
+ else done()
+}
+function after(){
+ if(labels.length===1&&labels[0]===shot.answer){
+ const value=3-failures
+ scores.push(value)
+ if(value>=bestValue){bestValue=value;bestClue=draft}
+ if(w.night===3){
+ const key='best'+mode()+relaxed;best=Math.max(score(),Number(get(key))||0);save(key,String(best))
+ change('receipt')
+ }else change('won')
+ }else if(failures>=3||!w.left)change('lost')
+ else{
+ marker=w.time+2;tip=labels.length>1?'Give me a landmark, boss.':'Try a quick clue or move into the open.'
+ change('street')
+ }
+}
+function pause(camera=false){
+ paused=true;reset();sound(false)
+ modal.innerHTML=camera?`<h2>Use camera</h2><p>Your camera controls your character on this device. Ravi receives only the illustrated game scene and your clue.</p><p>Raise one hand to wave, both for hands up. Lower them to stop.</p>${btn('allow','Turn camera on','Video','yellow')}${btn('cancel','Cancel',undefined,'link')}`:
+ `<h2>${phase==='title'?'How to play':'Paused'}</h2>
+ <p>Move with WASD, arrows or a tap. Stand out from 11 other students in black. Hold Space to wave, E for both hands or Q to dance.</p>
+ <p>Press F or Look now! to freeze. Describe yourself to Ravi, then send. Three clues per night. Earlier wins earn more samosas.</p>
+ <p>${phase==='title'?'Ravi sees only the game image and clue. Leave personal details out.':describe()}</p>
+ <label><input type="checkbox" id="toggle" ${toggle?'checked':''}> Toggle gestures</label>
+ <label><input type="checkbox" id="reduce" ${reduced?'checked':''}> Reduced motion</label>
+ <label><input type="checkbox" id="relax" ${relaxed?'checked':''} ${phase==='title'?'':'disabled'}> Relaxed play · no clock ${phase==='title'?'':'(set at gate)'}</label>
+ ${btn('resume',phase==='title'?'Got it':'Resume','Play','yellow')}${phase==='title'?'':btn('home','Back to gate',undefined,'link')}`
+ modal.showModal()
+}
+function resume(){
+ paused=false;modal.close();sound(!muted)
+ if(queued){const done=queued;queued=undefined;done()}
+ else if(phase==='street'||phase==='title')render()
+ else if(phase==='frozen')$('clue').focus()
+}
+modal.oncancel=e=>{e.preventDefault();if($('cancel'))cam.stop();resume()}
+modal.onchange=()=>{
+ toggle=($('toggle') as HTMLInputElement).checked;save('toggle',String(toggle))
+ relaxed=($('relax') as HTMLInputElement).checked;save('relax',String(relaxed))
+ reduced=($('reduce') as HTMLInputElement).checked
+}
+function pose(){
+ return [...holds.values()].at(-1)||Array.from(keys).map(k=>gestures[k]).filter(Boolean).at(-1)||(latched!=='idle'?latched:cam.camPose)
+}
+function latch(p:Pose){latched=latched===p?'idle':p}
+document.addEventListener('click',async e=>{
+ const button=(e.target as Element).closest('button')
+ if(!button)return
+ const id=button.id
+ if(id!=='send')button.blur()
+ if(id.startsWith('suggest')){
+ draft=suggestions()[Number(id.at(-1))];($('clue') as HTMLInputElement).value=draft;$('clue').focus();$('notice').textContent='';return
+ }
+ switch(id){
+ case 'answer':begin(false,true);break
+ case 'skip':change('street');break
+ case 'practice':begin(true);break
+ case 'again':begin(solo);break
+ case 'restart':begin();break
+ case 'next':round(w.night+1);break
+ case 'retry':round(w.night);break
+ case 'home':modal.close();paused=false;home();break
+ case 'mute':muted=!muted;save('mute',String(muted));sound(!muted);button.outerHTML=smallBtn('mute',muted?'Sound on':'Mute',muted?'VolumeX':'Volume2');notes([440,660]);break
+ case 'wave':case 'up':case 'dance':if(toggle||!e.detail)latch(id);break
+ case 'find':marker=w.time+2;break
+ case 'look':freeze();break
+ case 'retake':change('street');break
+ case 'local':submit(true);break
+ case 'retryAI':submit();break
+ case 'describe':$('notice').textContent=describe();break
+ case 'pause':case 'help':pause();break
+ case 'resume':resume();break
+ case 'cam':if(cam.active){cam.stop();render()}else pause(true);break
+ case 'cancel':cam.stop();resume();break
+ case 'allow':
+ button.disabled=true;button.textContent='Starting camera…'
+ try{await cam.start();if($('cancel')&&paused)resume()}catch{if($('cancel')&&paused){cam.stop();tip='Camera unavailable. Use the pose buttons.';marker=w.time+3;resume()}}
+ break
+ }
+})
 onkeydown=e=>{
- if(e.code==='Space')wave=true
- if(e.code==='KeyF'){
- frozen=true;const shot=view.capture();const img=new Image()
- img.src=shot.image;img.alt=shot.answer;document.querySelector('main')!.replaceChildren(img)
- }}
-onkeyup=()=>wave=false
-setInterval(()=>{if(!frozen)step(w,0,0,wave?'wave':'idle')},1000/60)
-function run(){view.draw();requestAnimationFrame(run)}run()
+ if(paused||e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.code==='Escape'){if(phase==='frozen'||phase==='error')change('street');else pause();return}
+ if(e.target instanceof HTMLInputElement||e.target instanceof HTMLButtonElement)return
+ if(e.repeat){e.preventDefault();return}
+ if(phase==='intro'&&e.code==='Enter'){change('street');return}
+ if(phase==='title'&&e.code==='Enter'){begin(false,true);return}
+ if(phase!=='street')return
+ if(e.code==='KeyF'||e.code==='Enter'){e.preventDefault();freeze();return}
+ if(e.code==='KeyR')marker=w.time+2
+ if(gestures[e.code]&&toggle)latch(gestures[e.code])
+ else keys.add(e.code)
+ if(e.code.startsWith('Arrow')||gestures[e.code])e.preventDefault()
+}
+onkeyup=e=>{keys.delete(e.code)}
+function drag(e:PointerEvent){
+ const s=$('stick').getBoundingClientRect(),x=e.clientX-s.left-s.width/2,z=e.clientY-s.top-s.height/2
+ const length=Math.max(s.width*.27,Math.hypot(x,z))
+ jx=x/length;jz=z/length
+}
+onpointerdown=e=>{
+ if(phase!=='street'||paused||e.button!==0)return
+ const el=e.target as Element
+ const b=el.closest('button')
+ if(b&&['wave','up','dance'].includes(b.id)&&!toggle){
+ b.setPointerCapture(e.pointerId);holds.set(e.pointerId,b.id as Pose)
+ }else if(el.closest('#stick')){
+ $('stick').setPointerCapture(e.pointerId);joystick=e.pointerId;drag(e)
+ }else if(el===canvas)w.destination=view.ground(e.clientX,e.clientY)
+}
+onpointermove=e=>{
+ if(joystick===e.pointerId)drag(e)
+ const id=holds.get(e.pointerId)
+ if(id&&!$(id)?.contains(document.elementFromPoint(e.clientX,e.clientY)))holds.delete(e.pointerId)
+}
+function release(e:PointerEvent){
+ holds.delete(e.pointerId)
+ if(e.pointerId===joystick){joystick=-1;jx=jz=0}
+}
+onpointerup=onpointercancel=release
+onblur=()=>{if(!paused)reset()}
+document.onvisibilitychange=()=>{if(document.hidden&&phase!=='title'&&!paused)pause()}
+
+let clock=-1,prevHint='',acc=0,then=performance.now()
+function updateHUD(){
+ const s=Math.ceil(w.left),p=view.project(w.me,1.86)
+ if(clock!==s&&[5,10,20].includes(s)&&!relaxed)speak(s+' seconds left')
+ clock=s
+ $('seconds').textContent=relaxed?'∞':s+'s'
+ document.querySelector('.heat')!.classList.toggle('cold',s<=10)
+ document.querySelector<HTMLElement>('.food')!.style.opacity=String(.4+.6*w.left/heat[w.night])
+ $('you').style.cssText='left:'+p.x+'px;top:'+p.y+'px;opacity:'+(phase==='street'&&(!w.started||marker===99&&!w.me.walk||marker>w.time&&marker!==99)?1:0)
+ if(marker===99&&w.me.walk)marker=w.time+.6
+ if(phase!=='street')return
+ const all=w.people.every(a=>a.pose==='wave')
+ let hint=w.night===0?'Come into the light. Tell me what’s next to you.':w.night===1?all?'Sir, is this a flash mob?':w.others.every(a=>a.pose==='wave')?'Quick! Look now!':w.time>4?'What happens if you stop?':'I can see you. All twelve of you.':w.night===2?(w.time%8<4?'Bro, just one bite.':'We ordered, right?'):parade(w)!==99?'Baraat crossing → Wedding party on the move.':'Clear lane! Now’s your chance.'
+ if(tip&&marker>w.time)hint=tip
+ else tip=''
+ if(!w.started&&w.night===0)hint='Move with WASD, arrows or a tap.'
+ if(hint!==prevHint||!$('hint').innerHTML){$('hint').innerHTML=message(tip?'':w.night===2?'Friend':'Ravi',hint);prevHint=hint}
+ for(const k of ['dance','up','wave'])$(k).setAttribute('aria-pressed',String(pose()===k))
+ $('stick').firstElementChild!.setAttribute('style','transform:translate('+jx*48+'%,'+jz*48+'%)')
+}
+function run(now:number){
+ const dt=Math.min(.15,(now-then)/1000);then=now
+ if(!paused){
+ age+=dt
+ if(phase==='intro'){
+ const line=age<1.4?message('Ravi','Sir, where are you?'):age<2.8?message('You','Bhaiya, black T-shirt.'):message('Ravi','Sir… engineering college hai.','Sir… this is an engineering college.')
+ if($('joke').innerHTML!==line)$('joke').innerHTML=line
+ if(age>5.8)change('street')
+ }else if(phase==='street'){
+ acc+=dt
+ const down=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
+ while(acc>=tick){
+ step(w,down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+jx,down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+jz,pose(),relaxed)
+ acc-=tick
+ if(!w.left){change('lost');break}
+ }
+ }else if(phase==='reveal'&&age>(w.night===3&&labels[0]===shot.answer&&labels.length===1?4.3:2.65))after()
+ if(!['frozen','asking','error'].includes(phase)){
+ view.draw()
+ if($('seconds'))updateHUD()
+ }
+ }
+ requestAnimationFrame(run)
+}
+onpagehide=()=>{request?.abort();cam.stop()}
+function recovery(){
+ main.innerHTML='<section class="ticket"><h2>The street needs WebGL.</h2><p>Enable graphics acceleration or try a different browser.</p>'+btn('reload','Retry','RotateCcw','yellow')+'</section>'
+ $('reload').onclick=()=>location.reload()
+}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true;cam.stop();modal.close();recovery()})
+async function boot(){
+ try{
+ const status=fetch('/api/status',{signal:AbortSignal.timeout(2500)}).then(r=>r.json()).catch(()=>({vision:false}))
+ await document.fonts.load('24px "Lilita One"')
+ view=makeWorld(canvas,w);view.draw()
+ configured=(await status).vision;practice=!configured
+ render();requestAnimationFrame(run)
+ }catch(e){console.error(e);recovery()}
+}
+boot()
 
