@@ -1,62 +1,36 @@
+import { portrait, stamp, type Stamp } from './panels'
 import {
   Mic,
   MapPin,
-  Volume2,
-  VolumeX,
-  CircleHelp,
-  Pause,
-  Hand,
-  PersonStanding,
-  Music2,
-  Camera,
-  LocateFixed,
-  Video,
   VideoOff,
   Send,
   RotateCcw,
-  Clock3,
-  Utensils,
   ReceiptText,
   ChevronRight,
-  Play,
   Eye,
   ScanFace,
-  Phone,
   ArrowRight,
-  Flame,
   Move,
-  MessageCircle,
 } from 'lucide'
 const icons = {
   Mic,
   MapPin,
-  Volume2,
-  VolumeX,
-  CircleHelp,
-  Pause,
-  Hand,
-  PersonStanding,
-  Music2,
-  Camera,
-  LocateFixed,
-  Video,
   VideoOff,
   Send,
   RotateCcw,
-  Clock3,
-  Utensils,
   ReceiptText,
   ChevronRight,
-  Play,
   Eye,
   ScanFace,
-  Phone,
   ArrowRight,
-  Flame,
   Move,
-  MessageCircle,
 }
-export function icon(name: keyof typeof icons) {
+type SymbolName = keyof typeof icons | Stamp
+function drawn(name: SymbolName): name is Stamp {
+  return !(name in icons)
+}
+export function icon(name: SymbolName) {
+  if (drawn(name)) return stamp(name)
   return (
     '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' +
     icons[name]
@@ -77,7 +51,7 @@ export function icon(name: keyof typeof icons) {
 export function btn(
   id: string,
   label: string,
-  symbol?: keyof typeof icons,
+  symbol?: SymbolName,
   cls = '',
   key = '',
 ) {
@@ -91,7 +65,11 @@ export function btn(
     '" aria-label="' +
     label +
     '">' +
-    (symbol ? icon(symbol) : '') +
+    (['up', 'wave', 'dance'].includes(id)
+      ? portrait(id)
+      : symbol
+        ? icon(symbol)
+        : '') +
     '<span>' +
     label +
     '</span>' +
@@ -101,8 +79,15 @@ export function btn(
 }
 export const samosa =
   '<svg viewBox="0 0 40 40" class="samosa" aria-hidden="true"><path d="M3 32Q1 28 6 23L16 6Q20 1 24 7L37 29Q39 36 31 36H9Z" stroke="#74371d" stroke-width="3" fill="#ffb52a"/><path d="M20 7L26 30 36 32 23 8" fill="#e26a17"/><path stroke="#ad4a19" stroke-width="3" d="M11 27h3m2-8h3m-1 11h3"/></svg>'
-export const food =
-  '<svg viewBox="0 0 44 44" class="food" aria-hidden="true"><path d="M11 16Q15 13 12 10T13 4M21 15Q25 12 22 9T23 2M31 16Q35 13 32 10T33 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path fill="#ffedc4" d="M4 24Q9 16 16 19Q20 14 28 19Q36 17 40 24Z"/><path fill="#fc603f" d="M1 24H43L35 40H9Z"/><path stroke="#ffcb57" stroke-width="4" d="M5 29H39"/></svg>'
+export const food = `<svg viewBox="-2 -4 60 57" class="food" aria-hidden="true">
+<g stroke="#131410" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6">
+<path fill="none" stroke="#fff2c4" stroke-width="3.3" d="M16 13C23 9 10 8 17 2M28 11C34 6 22 6 29 -2M39 13C45 9 34 6 41 2"/>
+<path fill="#ffcf47" d="M5 30Q3 21 11 21Q12 15 19 17Q21 10 30 15Q37 11 40 18Q46 16 46 22Q55 21 52 31Z"/>
+<path fill="#fff2c4" d="M14 24L16 21M21 24L24 24M27 18L30 19M33 23L36 21M43 26L45 25"/>
+<path fill="#ee3717" d="M2 28Q27 32 54 27L48 40L39 48L18 49L9 42Z"/>
+<path stroke="#ffd876" stroke-width="3" d="M9 35Q27 39 48 34"/>
+<path fill="#131410" d="M43 39L37 45L22 46Z"/>
+</g></svg>`
 export function watchDinner(count: number) {
   return `<div class="looking"><h2>Ravi is looking…</h2><div id="wait">Heat paused</div></div>
   <p id="thought">No charge for waiting.</p>

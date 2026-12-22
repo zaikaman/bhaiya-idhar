@@ -36,7 +36,9 @@ For live vision, copy `.env.example` to `.env` if you don't already have one. Se
 | Retake for free | Escape while composing | Retake |
 | Pause and settings | Escape | Pause |
 
-Use **Toggle gestures** if you only have one pointer. **Relaxed play** is available from the question mark at the gate. Pause or tap the eye on a photo for a scene description. The same English and Romanized Hinglish clues work whether typed or chosen from the editable suggestions.
+Use **Toggle poses** if you only have one pointer. **No timer** is available from the question mark at the gate. Pause or tap the eye on a photo for a scene description. The same English and Romanized Hinglish clues work whether typed or chosen from the editable suggestions.
+
+![Pause menu with the controls, settings and your position in the crowd](docs/paused.jpg)
 
 - **The Black T-Shirt Incident** starts with twelve candidates. Try “Black T-shirt” to see why Ravi needs a landmark.
 - **The Great Indian Copycat** rewards timing. Hold Wave for two seconds, release, freeze and try “Only one not waving.” The gate’s **Practice copycats** shortcut opens this night locally.
@@ -77,4 +79,4 @@ Deploy the repository as a Node web service with HTTPS, including the server and
 
 ## Credits
 
-The cover and gate background were created with OpenAI image generation using the selected comic panel as art direction. The playable cast, signs, street markings, props, dust, paper grain and effects are drawn in code. The score and cues use Web Audio. The client uses Lucide, Khand, Kalam, IBM Plex Mono, Figtree and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).
+The cover and gate background were created with OpenAI image generation using the selected comic panel as art direction. The playable cast, signs, street markings, props, dust, paper grain and effects are drawn in code. The score and cues use Web Audio. The client uses Lucide, Bangers, Comic Neue, Khand, Kalam, IBM Plex Mono and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).

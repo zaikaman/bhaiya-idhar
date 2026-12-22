@@ -48,6 +48,37 @@ try {
   })
   await page.tap('#resume')
   await page.tap('#pause')
+  await page.tap('label:has(#toggle)')
+  assert.equal(await page.isChecked('#toggle'), true)
+  assert.match(await page.innerText('#tipMode'), /again to stop/)
+  assert.equal(await page.isDisabled('#relax'), true)
+  for (const [width, height] of [
+    [1536, 730],
+    [844, 390],
+    [568, 320],
+    [390, 844],
+    [320, 720],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const { edges, fits } = await page
+      .locator('dialog[open]')
+      .evaluate((menu) => {
+        const inputs = [...menu.querySelectorAll('.option input')]
+        return {
+          edges: inputs.map((input) =>
+            Math.round(input.getBoundingClientRect().right),
+          ),
+          fits:
+            menu.scrollWidth <= menu.clientWidth &&
+            menu.scrollHeight <= menu.clientHeight,
+        }
+      })
+    assert.ok(
+      edges.length >= 3 && new Set(edges).size === 1,
+      `Switch alignment at ${width}px`,
+    )
+    assert.ok(fits, `Pause overflow at ${width} × ${height}`)
+  }
   await page.tap('#home')
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.reload()
@@ -80,7 +111,7 @@ try {
     assert.deepEqual(clipped, [])
   }
   console.log(
-    'Multi-touch, rotated snapshot, tab pause and viewport checks passed',
+    'Multi-touch, rotated snapshot, tab pause, switch alignment and viewport checks passed',
   )
 } finally {
   await browser.close()

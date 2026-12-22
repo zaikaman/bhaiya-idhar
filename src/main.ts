@@ -2,9 +2,12 @@ import { reaction, receiptLine, thoughts } from './dialogue'
 import '@fontsource/khand/latin-700.css'
 import '@fontsource/kalam/latin-700.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
-import '@fontsource-variable/figtree'
+import '@fontsource/bangers/latin-400.css'
+import '@fontsource/comic-neue/latin-700.css'
+import { portrait, option, guide, paper } from './panels'
 import { ready } from './street'
 import './style.css'
+import './menu.css'
 import {
   create,
   step,
@@ -94,12 +97,6 @@ const gestures: Record<string, Pose> = {
   KeyQ: 'dance',
   KeyE: 'up',
 }
-const poseName = {
-  idle: 'standing still',
-  wave: 'waving',
-  up: 'both hands up',
-  dance: 'dancing',
-}
 const mode = () => (practice ? 'Local practice' : 'AI vision')
 const score = () => scores.reduce((a, b) => a + b, 0)
 const speak = (text: string) => {
@@ -150,25 +147,34 @@ const objectives = [
 function describe() {
   const m = w.me,
     near = w.props.filter((l) => gap(m, l) < 1.8).map((l) => l.name)
-  const counts = Object.keys(poseName)
-    .map((k) => [
-      w.others.filter((p) => p.pose === k).length,
-      poseName[k as Pose],
-    ])
-    .filter((a) => a[0])
-    .map((a) => a.join(' '))
-  return (
-    'You’re ' +
-    poseName[m.pose] +
-    ', ' +
-    (m.z > 1.5 ? 'front' : m.z < -1.5 ? 'back' : 'middle') +
-    ' ' +
-    (m.x > 1 ? 'right' : m.x < -1 ? 'left' : 'centre') +
-    (near.length ? ' near the ' + near.join(' and ') : '') +
-    '. Others — ' +
-    counts.join(', ') +
-    '.'
-  )
+  const row = m.z > 1.5 ? 'front' : m.z < -1.5 ? 'back' : 'middle'
+  const side = m.x > 1 ? 'right' : m.x < -1 ? 'left' : 'centre'
+  const place = near.length
+    ? 'by the ' + near.join(' and the ')
+    : 'in the ' +
+      row +
+      ' row, ' +
+      (side === 'centre' ? 'in the centre' : 'on the ' + side)
+  const poses = {
+    idle: 'standing still',
+    wave: 'waving',
+    dance: 'dancing',
+    up: 'holding both hands up',
+  }
+  const counts = (Object.keys(poses) as Pose[]).flatMap((k) => {
+    const n = w.others.filter((p) => p.pose === k).length
+    return n ? [n + ' ' + poses[k]] : []
+  })
+  const group = w.others.every((p) => p.pose === m.pose)
+  return group
+    ? 'You’re ' + place + '. All twelve of you are ' + poses[m.pose] + '.'
+    : 'You’re ' +
+        poses[m.pose] +
+        ' ' +
+        place +
+        '. Around you, ' +
+        counts.join(', ') +
+        '.'
 }
 function reset() {
   keys.clear()
@@ -187,7 +193,7 @@ function change(next: Phase) {
   render()
 }
 function status() {
-  const name = solo ? 'Copycat practice' : 'Night ' + (w.night + 1) + ' / 4'
+  const name = solo ? 'Practice' : 'Night ' + (w.night + 1) + ' / 4'
   return `<header><div class="order"><strong>${name}</strong> <span>${names[w.night]}</span><small id="objective">${objectives[w.night]}</small></div><div class="heat">${food}<div><b id="seconds"></b><div id="pips" aria-label="${3 - failures} clues left">${'●'.repeat(3 - failures)}${'○'.repeat(failures)}</div></div></div>${tools()}</header>`
 }
 function render() {
@@ -217,12 +223,13 @@ function render() {
       '</div>'
   } else if (phase === 'street' || phase === 'reveal') {
     html =
-      status() + '<div class="marker" id="you">YOU</div><div id="hint"></div>'
+      status() +
+      '<div class="marker" id="you">You!<svg aria-hidden="true" viewBox="0 0 40 22"><path d="M11 2L28 2L27 8L36 6L19 20L2 6L12 8Z" fill="#ffbe24" stroke="#111410" stroke-width="3"/></svg></div><div id="hint"></div>'
     if (phase === 'street')
       html += `<section class="dock">
  <div class="utility">${btn('find', 'Find me', 'LocateFixed', '', 'R')}${btn('cam', cam.active ? 'Camera off' : 'Use camera', cam.active ? 'VideoOff' : 'Video')}</div>
  <div id="stick" aria-label="Drag to move"><div>${icon('Move')}</div></div>
- <div class="actions"><small>${toggle ? 'Tap to toggle' : 'Hold a pose'}</small>${btn('wave', 'Wave', 'Hand', '', 'Space')}${btn('up', 'Hands up', 'PersonStanding', '', 'E')}${btn('dance', 'Dance', 'Music2', '', 'Q')}</div>
+ <div class="actions"><small>${toggle ? 'Tap to toggle' : 'Hold a pose'}</small>${btn('wave', 'Wave', undefined, '', 'Space')}${btn('up', 'Hands up', undefined, '', 'E')}${btn('dance', 'Dance', undefined, '', 'Q')}</div>
  ${btn('look', 'Look now!', 'Camera', 'yellow', 'F')}</section><div id="walk">WASD / arrows · Tap the street to move</div>`
     else
       html += `<div class="verdict">${labels.length === 1 && labels[0] !== shot.answer ? '<img id="review" alt="Ravi’s original shot">' : ''}${message(mode() + ' · ' + labels.length + ' match' + (labels.length === 1 ? '' : 'es'), result, last)}</div>`
@@ -494,18 +501,33 @@ function pause(camera = false) {
   voice.abort()
   reset()
   sound(false)
-  modal.innerHTML = camera
-    ? `<h2>Use camera</h2><p>Your camera controls your character on this device. Ravi receives only the illustrated game scene and your clue.</p><p>MediaPipe processes video here. It may send usage metrics to Google.</p><p>Raise one hand to wave, both for hands up. Lower them to stop.</p>${btn('allow', 'Turn camera on', 'Video', 'yellow')}${btn('cancel', 'Cancel', undefined, 'link')}`
-    : `<h2>${phase === 'title' ? 'How to play' : 'Paused'}</h2>
- <p>Move with WASD, arrows or a tap. Stand out from 11 other students in black. Hold Space to wave, E for both hands or Q to dance.</p>
- <p>Press F or Look now! to freeze. Describe yourself to Ravi, then send. Three clues per night. Earlier wins earn more samosas.</p>
- <p>${phase === 'title' ? 'Ravi sees only the game image and clue. Leave personal details out.' : describe()}</p>
- ${voice.available ? '<label><input type="checkbox" id="hindi" ' + (hindi ? 'checked' : '') + '> Recognize spoken Hindi</label>' : ''}
- <label><input type="checkbox" id="toggle" ${toggle ? 'checked' : ''}> Toggle gestures</label>
- <label><input type="checkbox" id="reduce" ${reduced ? 'checked' : ''}> Reduced motion</label>
- <label><input type="checkbox" id="relax" ${relaxed ? 'checked' : ''} ${phase === 'title' ? '' : 'disabled'}> Relaxed play · no clock ${phase === 'title' ? '' : '(set at gate)'}</label>
- ${btn('resume', phase === 'title' ? 'Got it' : 'Resume', 'Play', 'yellow')}${phase === 'title' ? '' : btn('home', 'Back to gate', undefined, 'link')}`
+  const title = phase === 'title'
+  const heading = camera ? 'Use camera' : title ? 'How to play' : 'Paused!'
+  const caption = camera
+    ? 'Wave for real.'
+    : title
+      ? 'One biryani. Twelve black shirts.'
+      : 'The biryani can wait.'
+  modal.setAttribute('aria-labelledby', 'menuTitle')
+  modal.className = camera ? 'cameraMenu' : 'playMenu'
+  modal.innerHTML =
+    `<div class="banner"><div><h2 id="menuTitle">${heading}</h2><p>${caption}</p></div>${portrait('ravi')}</div>` +
+    (camera
+      ? `<section class="cameraText"><h3>Hands where I can see them!</h3><p>Raise one hand to wave, both for hands up. Lower them to stop.</p>
+    <p>Your video stays on this device. Ravi gets your clue and the illustrated scene. MediaPipe may send usage metrics to Google.</p></section>
+    <div class="menuActions">${btn('cancel', 'Cancel', undefined, 'link')}${btn('allow', 'Turn camera on', 'Video', 'yellow')}</div>`
+      : `<div class="spread">${guide(toggle)}
+     <section class="options"><h3>Settings</h3>
+     ${voice.available ? option('hindi', 'Spoken Hindi', 'For microphone clues', hindi) : ''}
+     ${option('toggle', 'Toggle poses', 'Tap instead of holding', toggle)}
+     ${option('reduce', 'Reduced motion', 'Limit camera moves', reduced)}
+     ${option('relax', 'No timer', title ? 'Play at your own pace' : 'Change at the gate', relaxed, !title)}
+     </section></div>
+     <p class="brief">${title ? 'Stand out, freeze the scene, then tell Ravi how to find you. You get three clues each night. Fewer clues earn more samosas. Keep personal details out.' : describe()}</p>
+     <div class="menuActions">${title ? '' : btn('home', 'Back to gate', undefined, 'link')}${btn('resume', title ? 'Got it' : 'Resume', 'Play', 'yellow')}</div>`)
   modal.showModal()
+  $(camera ? 'allow' : 'resume').focus({ preventScroll: true })
+  modal.scrollTop = 0
 }
 function resume() {
   paused = false
@@ -531,9 +553,13 @@ modal.onchange = () => {
   }
   toggle = ($('toggle') as HTMLInputElement).checked
   save('toggle', String(toggle))
+  $('tipMode').textContent = toggle
+    ? 'Tap a pose again to stop.'
+    : 'Hold a pose to keep it going.'
   relaxed = ($('relax') as HTMLInputElement).checked
   save('relax', String(relaxed))
   reduced = ($('reduce') as HTMLInputElement).checked
+  document.body.classList.toggle('reduced', reduced)
 }
 function pose() {
   return (
@@ -845,7 +871,9 @@ function updateHUD() {
   else tip = ''
   if (!tip && w.night === 3 && w.time % 8 > 7.36) hint = 'Dhol incoming! →'
   if (!tip && !w.started && w.night === 0)
-    hint = 'Move with WASD, arrows or a tap.'
+    hint = matchMedia('(pointer:coarse)').matches
+      ? 'Tap the street to move.'
+      : 'Tap to move or use WASD.'
   if (hint !== prevHint || !$('hint').innerHTML) {
     $('hint').innerHTML = message(
       tip ? '' : w.night === 2 ? 'Friend' : 'Ravi',
@@ -979,9 +1007,12 @@ async function boot() {
       .catch(() => ({ vision: false }))
     await Promise.all([
       ready,
+      document.fonts.load('400 26px Bangers'),
+      document.fonts.load('700 18px "Comic Neue"'),
       document.fonts.load('700 24px Khand'),
       document.fonts.load('700 22px Kalam'),
     ])
+    paper()
     view = makeWorld(canvas, w)
     view.draw({ phase, age, labels, shot, reduced, misses: failures })
     configured = (await status).vision

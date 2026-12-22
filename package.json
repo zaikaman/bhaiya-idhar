@@ -19,7 +19,8 @@
   },
   "homepage": "https://github.com/zaikaman/bhaiya-idhar#readme",
   "dependencies": {
-    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/bangers": "^5.3.1",
+    "@fontsource/comic-neue": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/kalam": "^5.3.1",
     "@fontsource/khand": "^5.3.1",
