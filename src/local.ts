@@ -1,7 +1,20 @@
 import { gap, type Pose, type Prop, type Point } from './game'
 export type Subject = Point & { pose: Pose; label: string; index?: number }
 export function local(clue: string, people: Subject[], props: Prop[]) {
-  const s = clue.toLowerCase().replace(/['’]/g, '')
+  const s = clue
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/दोनों हाथ/g, 'both hands')
+    .replace(/हाथ ऊपर/g, 'hands up')
+    .replace(/हाथ नीचे/g, 'hands down')
+    .replace(/हिला\S*|वेव\S*/g, 'waving')
+    .replace(/नहीं/g, 'nahi')
+    .replace(/नाच\S*|डांस\S*/g, 'dance')
+    .replace(/स्कूट\S*|पीली/g, 'scooter')
+    .replace(/पोस्ट\S*|लाल/g, 'postbox')
+    .replace(/चाय/g, 'chai')
+    .replace(/गेट/g, 'gate')
+    .replace(/काला|काली/g, 'black')
   const checks: ((p: Subject) => boolean)[] = []
   const neg = '(?:not|isnt|dont|no|nahi|nahin|without)'
   const poses: [Pose, string][] = [

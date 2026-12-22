@@ -914,7 +914,136 @@ body:not(.street) #preview {
   text-shadow: 0 0.08em var(--ink);
 }
 #wait {
-  margin: 5px;
+  font-size: 14px;
+}
+#askingClue {
+  display: inline-block;
+  max-width: 70%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.looking {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 48px;
+}
+.looking h2 {
+  font-size: 28px;
+}
+#switch {
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+.flylane {
+  position: relative;
+  color: var(--ink);
+  background: var(--gold);
+  width: min(480px, 100%);
+  height: 54px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  margin: 6px auto;
+  font:
+    700 18px/1 Kalam,
+    cursive;
+}
+.flylane b {
+  display: inline-block;
+  font: 700 20px/1.1 var(--display);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 1px 6px;
+  rotate: -3deg;
+}
+.flylane .food {
+  width: 38px;
+  color: var(--ink);
+}
+#fly {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  position: absolute;
+  top: 0;
+  left: 40%;
+  width: 54px;
+  height: 50px;
+  padding: 0;
+  animation: raid 3s ease-in-out infinite alternate;
+  touch-action: manipulation;
+  cursor: crosshair;
+}
+#fly:focus-visible {
+  animation-play-state: paused;
+  outline-color: var(--ink);
+}
+#fly svg {
+  width: 48px;
+  height: 45px;
+  rotate: -9deg;
+}
+#fly em,
+#fly.splat svg {
+  display: none;
+}
+#fly.splat em {
+  display: block;
+  rotate: -12deg;
+  color: #ae2411;
+  font: 700 24px/1 var(--display);
+  text-shadow: 2px 2px var(--paper);
+}
+@keyframes raid {
+  0% {
+    left: 43%;
+    translate: 0 -4px;
+  }
+  28% {
+    left: 62%;
+    translate: 0 3px;
+  }
+  53% {
+    left: 55%;
+    translate: 0 -5px;
+  }
+  100% {
+    left: calc(100% - 70px);
+    translate: 0 -6px;
+  }
+}
+@media (max-width: 470px), (max-height: 550px) {
+  .flylane {
+    font-size: 14px;
+    padding: 0 5px;
+  }
+  .flylane b {
+    font-size: 16px;
+  }
+  .looking h2 {
+    font-size: 20px !important;
+  }
+  #switch {
+    font-size: 13px;
+    padding: 3px 6px;
+  }
+  .looking {
+    gap: 7px;
+  }
+}
+@media (max-aspect-ratio: 10/11) {
+  #count {
+    top: 11%;
+    font-size: clamp(20px, 6vw, 38px);
+  }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .photo {
@@ -930,6 +1059,26 @@ body:not(.street) #preview {
   object-fit: contain;
   display: block;
   margin: 0 auto 8px;
+}
+#talk {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  min-width: 94px;
+}
+#talk[aria-pressed='true'] {
+  background: var(--gold);
+}
+#notice {
+  overflow-wrap: anywhere;
+}
+#send:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 850px), (max-height: 550px) {
+  #talk {
+    min-width: 44px;
+  }
 }
 #thought {
   margin: 5px 0;

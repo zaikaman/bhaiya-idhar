@@ -88,7 +88,8 @@ function shadow(c: Pen, x: number, y: number, u: number) {
   line([-49, 9, -84, 23], 1.2, '#331b0b88')
   end()
 }
-function background(c: Pen, f: Frame, w: World, t: number, food: boolean) {
+function background(c: Pen, f: Frame, w: World, t: number, bagX?: number) {
+  const food = bagX !== undefined
   const { x, base, u, width, height } = f,
     { at, end, oval, path, line } = brush(c)
   const gw = (w.tall ? 10.6 : 17.2) * u,
@@ -107,7 +108,7 @@ function background(c: Pen, f: Frame, w: World, t: number, food: boolean) {
   }
   end()
   at(x + 0.422 * gw, base + u * 0.32, 0, u / 95)
-  dog(c, t, food, Math.sin(t * 4) * 2)
+  dog(c, t, food, clamp(((bagX ?? 0) * 2) / w.X, -2, 2))
   end()
   for (let i = 0; i < 5; i++) {
     const a = (t * 0.57 + i * 0.2) % 1
@@ -151,7 +152,7 @@ function crowd(
   const found = reveal && chosen.length === 1,
     success = found && labels[0] === s.shot?.answer
   const cutaway = phase === 'walkoff' || (reveal && !found && age > 0.93)
-  const hand = found ? ease((age - 0.34) / 1.09) : 0,
+  const hand = found ? (reduced ? 1 : ease((age - 0.34) / 1.09)) : 0,
     finale = success && w.night === 3 && age > 2.7
   const who = w.people[chosen[0] ?? 0],
     side = who.x < 0 ? -1 : 1
@@ -172,39 +173,51 @@ function crowd(
     )
   }
   const list: { z: number; draw: () => void }[] = []
-  const actor = (p: Point, draw: (k: number) => void, k = 1) => {
+  const actor = (p: Point, draw: () => void, k = 1) => {
     const { x, y } = project(p)
     list.push({
       z: p.z,
       draw: () => {
         shadow(c, x, y, u)
         at(x, y, 0, (1 + p.z * 0.018) * u * 0.0116 * k)
-        draw(k)
+        draw()
         end()
       },
     })
   }
   if (intro && age >= 2.8) {
+    if (!reduced) {
+      const zoom =
+        1 +
+        2.2 * (1 - ease((age - 2.8) / 0.52)) +
+        0.25 * ease((age - 5.43) / 0.37)
+      c.translate(width * 0.5, height * 0.5)
+      c.scale(zoom, zoom)
+      c.translate(-width * 0.5, -height * 0.5)
+    }
     const cols = w.tall ? 7 : 12,
       rows = Math.ceil(47 / cols)
-    const k = Math.min(width / (cols + 1.2), height / (rows * 1.43 + 2.9))
+    const k = Math.min(width / (cols + 1.1), height / (rows * 1.43 + 3.25))
     for (let i = 0; i < 47; i++) {
+      const row = Math.floor(i / cols)
       const xx =
         width * 0.5 +
         k *
-          ((i % cols) -
+          ((i % cols) +
+            ((row % 2) - 0.5) * 0.48 +
+            Math.sin(i * 41) * 0.09 -
             (cols - 1) / 2 +
             (i === 46 && !reduced ? Math.max(0, 4.3 - age) * 4 : 0))
       const yy =
         height * 0.5 +
-        k * (0.93 + 1.4 * (Math.floor(i / cols) - (rows - 1) / 2))
+        k * (0.94 + Math.sin(i * 39) * 0.07 + 1.4 * (row - (rows - 1) / 2))
       shadow(c, xx, yy, k)
       at(xx, yy, 0, k * 0.0102)
       student(
         c,
-        i % 12,
-        i % 4 === 2 ? 'wave' : 'idle',
-        t,
+        (i * 5 + row * 3) % 12,
+        (i * 3 + row) % 7 < 3 || i === 46 ? 'wave' : 'idle',
+        t + i * 0.12,
         i === 46 && age < 4.3 ? t * 12 : 0,
       )
       end()
@@ -229,22 +242,11 @@ function crowd(
           rays(c, 29, -160, 1)
           rays(c, -29, -160, -1)
         }
-        student(
-          c,
-          i,
-          mode,
-          t,
-          reduced ? 0 : p.walk,
+        student(c, i, mode, t, reduced ? 0 : p.walk, {
           stretch,
-          p === w.others[4] && mode === 'wave',
-          false,
-          0,
-          0,
-          false,
-          false,
-          0,
-          -side,
-        )
+          plate: p === w.others[4] && mode === 'wave',
+          grip: -side,
+        })
         if (p.pose === 'dance' && !found) {
           c.fillStyle = ink
           c.font = 'bold 31px serif'
@@ -252,7 +254,7 @@ function crowd(
         }
       })
     })
-    if (found && success && w.night === 3)
+    if (!reduced && found && success && w.night === 3)
       for (const [a, b, k] of motes) {
         const xx = a * width,
           yy = (height * b + t * 90 * k + age * 110) % height
@@ -263,20 +265,7 @@ function crowd(
     if (!found)
       band(w).forEach((p, i) =>
         actor(p, () => {
-          student(
-            c,
-            i + 2,
-            'wave',
-            t,
-            t * 11,
-            false,
-            false,
-            false,
-            0,
-            0,
-            false,
-            true,
-          )
+          student(c, i + 2, 'wave', t, t * 11, { band: true })
           at(1, -89, 0.16)
           path('M-34 -14L33 -17L32 14L-34 14Z', red, 2.5)
           for (let j = -31; j < 23; j += 13)
@@ -300,18 +289,10 @@ function crowd(
       }
       actor(p, () => {
         c.scale(side, 1)
-        student(
-          c,
-          7,
-          'idle',
-          t,
-          hand < 1 && !reduced ? age * 20 : 0,
-          false,
-          false,
-          true,
-          0,
-          success ? -1 : 0,
-        )
+        student(c, 7, 'idle', t, hand < 1 && !reduced ? age * 20 : 0, {
+          rider: true,
+          fatigue: success ? -1 : 0,
+        })
         at(
           49 +
             transfer *
@@ -331,7 +312,8 @@ function crowd(
   if (cutaway || finale || (intro && age < 2.8)) {
     const escape = phase === 'walkoff' && w.left > 0
     const close = intro && age > 1.39
-    const remove = labels.length === 12 ? ease((age - 1.14) / 1.15) : 0
+    const remove =
+      labels.length === 12 ? (reduced ? 1 : ease((age - 1.14) / 1.15)) : 0
     const k = Math.min(height / 204, width / 169)
     const off = escape && !reduced ? ease(age / 1.84) : 0
     const px = width * (0.5 + (escape ? off * 1.04 - 0.33 : 0))
@@ -352,21 +334,14 @@ function crowd(
       end()
     }
     if (escape || finale) {
-      student(
-        c,
-        2,
-        'idle',
-        t,
-        escape ? t * 19 : 0,
-        false,
-        false,
-        false,
-        0,
-        0,
-        true,
-      )
+      student(c, 2, 'idle', t, escape ? t * 19 : 0, { run: true })
       at(49, -116, 0.1)
-      parcel(c)
+      if (finale) {
+        line([0, 0, 13, -23], 5, ink)
+        line([0, 0, 13, -23], 2.2, cream)
+        oval(14, -27, 5, 9, cream, 2, ink, 0.4)
+        rays(c, 21, -32, 1)
+      } else parcel(c)
       end()
     } else if (close) {
       student(c, 3, 'idle', t, 0)
@@ -377,21 +352,17 @@ function crowd(
         : Math.sin((age - 0.93) * 10) * Math.max(0, 1.77 - age)
       c.translate(8 * turn, 0)
       c.rotate(turn * 0.11)
-      student(
-        c,
-        7,
-        'idle',
-        t,
-        0,
-        false,
-        false,
-        true,
+      student(c, 7, 'idle', t, 0, {
+        rider: true,
         remove,
-        (s.misses || 0) / 3,
-        false,
-        false,
-        !intro && labels.length === 12 ? ease((age - 0.93) / 0.26) : 0,
-      )
+        fatigue: (s.misses || 0) / 3,
+        reach:
+          !intro && labels.length === 12
+            ? reduced
+              ? 1
+              : ease((age - 0.93) / 0.26)
+            : 0,
+      })
       if (intro) {
         at(42, -131, -0.3)
         path('M-7 -13L8 -13L8 16L-8 16Z', blue)
@@ -429,12 +400,13 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     back: Pen | undefined,
     last = '',
     scale = 1,
-    time = 0
+    time = 0,
+    reducedMotion = false
   function draw(s: State) {
     const W = canvas.clientWidth,
       H = canvas.clientHeight
     if (!W || !H) return
-    const id = [W, H, s.phase, devicePixelRatio].join('/')
+    const id = [W, H, s.phase === 'title', devicePixelRatio].join('/')
     if (id !== last) {
       scale = Math.min(2, devicePixelRatio, Math.sqrt(2900000 / W / H))
       canvas.width = Math.round(W * scale)
@@ -457,14 +429,17 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     }
     const t = s.reduced ? 0 : s.phase === 'street' && w.started ? w.time : s.age
     time = t
+    reducedMotion = s.reduced
     c.drawImage(back.canvas, 0, 0, W, H)
-    background(
-      c,
-      f,
-      w,
-      t,
-      (s.phase === 'reveal' && s.labels.length === 1) || s.phase === 'walkoff',
-    )
+    let bagX: number | undefined
+    if (s.phase === 'reveal' && s.labels.length === 1) {
+      const target = s.shot?.people.find((p) => p.label === s.labels[0])?.x ?? 0
+      const start = (target < 0 ? 1 : -1) * (w.X + 1.4)
+      bagX =
+        start + (target - start) * (s.reduced ? 1 : ease((s.age - 0.34) / 1.09))
+    } else if (s.phase === 'walkoff' && w.left > 0)
+      bagX = w.X * (s.reduced ? 0 : ease(s.age / 1.84) * 2 - 1)
+    background(c, f, w, t, bagX)
     crowd(c, f, w, s, t, false)
     c.globalAlpha = 0.53
     c.fillStyle = c.createPattern(texture, 'repeat')!
@@ -497,12 +472,12 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
         : [{ x: p.x, z: p.z, pose: p.pose, index, label: labels[index] }],
     )
     road(ctx, W, H, unit, pic.base, w.tall)
-    background(ctx, pic, w, time, false)
+    background(ctx, pic, w, time)
     crowd(
       ctx,
       pic,
       w,
-      { phase: 'street', age: 0, reduced: false, labels: [] },
+      { phase: 'street', age: 0, reduced: reducedMotion, labels: [] },
       time,
       true,
     )

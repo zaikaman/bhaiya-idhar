@@ -10,7 +10,7 @@ const vision = !!(
 const app = express()
 app.disable('x-powered-by')
 app.use((_req, res, next) => {
-  res.set('Permissions-Policy', 'microphone=(), camera=(self)')
+  res.set('Permissions-Policy', 'microphone=(self), camera=(self)')
   res.set('X-Content-Type-Options', 'nosniff')
   if (!process.argv.includes('--dev'))
     res.set(

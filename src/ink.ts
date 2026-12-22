@@ -221,21 +221,34 @@ export function parcel(c: Pen) {
   path('M-7 27L-2 27L-3 37L-6 37ZM-5 38L-3 40L-6 40Z', cream, 0.5)
   line([15, 51, 19, 47, 24, 53], 1.2)
 }
+type Acting = {
+  stretch?: boolean
+  plate?: boolean
+  rider?: boolean
+  remove?: number
+  fatigue?: number
+  run?: boolean
+  band?: boolean
+  reach?: number
+  grip?: number
+}
 export function student(
   c: Pen,
   id: number,
   p: string,
   t: number,
   walk: number,
-  stretch = false,
-  plate = false,
-  rider = false,
-  remove = 0,
-  fatigue = 0,
-  run = false,
-  band = false,
-  reach = 0,
-  grip = 0,
+  {
+    stretch = false,
+    plate = false,
+    rider = false,
+    remove = 0,
+    fatigue = 0,
+    run = false,
+    band = false,
+    reach = 0,
+    grip = 0,
+  }: Acting = {},
 ) {
   const { path, line, oval, at, end } = brush(c)
   const up = p === 'up',

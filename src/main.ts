@@ -3,7 +3,7 @@ import '@fontsource/khand/latin-700.css'
 import '@fontsource/kalam/latin-700.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import '@fontsource-variable/figtree'
-import {ready} from './street'
+import { ready } from './street'
 import './style.css'
 import {
   create,
@@ -19,9 +19,10 @@ import {
 import { makeWorld, type Shot } from './world'
 import { descriptive, validLetters } from './contract'
 import { local } from './local'
-import { sound, notes } from './sound'
+import * as voice from './voice'
+import { sound, notes, cue, rhythm } from './sound'
 import * as cam from './webcam'
-import { btn, icon, food, samosa, title, message } from './ui'
+import { btn, icon, food, samosa, title, message, watchDinner } from './ui'
 
 type Phase =
   | 'title'
@@ -62,7 +63,10 @@ let phase: Phase = 'title',
   age = 0,
   paused = false,
   marker = 0
+let dictated = false,
+  hindi = get('hindi') === 'true'
 let failures = 0,
+  swats = 0,
   sent = 0,
   scores: number[] = [],
   bestClue = '',
@@ -175,6 +179,8 @@ function reset() {
   w.destination = null
 }
 function change(next: Phase) {
+  voice.abort()
+  if (['won', 'lost', 'receipt'].includes(next)) cue('paper')
   phase = next
   age = 0
   reset()
@@ -224,11 +230,11 @@ function render() {
     html = `<div class="photoTop"><b>${icon('ScanFace')} Ravi sees this moment</b>${smallBtn('describe', 'Describe scene', 'Eye')}${tools()}</div>
  <div class="photo"><img id="shot" alt="Ravi’s exact frozen view, with letter tags" /></div>
  <section class="composer">
- <div class="note">${mode()} · Describe the person, not the letter.</div>
+ <div class="note">${mode()} · ${phase === 'asking' ? '<q id="askingClue"></q>' : 'Describe the person, not the letter.'}</div>
  <div id="notice" role="status"></div>
  ${
    phase === 'asking'
-     ? '<h2>Ravi is looking…</h2><p id="thought">Heat paused. No charge for waiting.</p><div id="wait"></div>'
+     ? watchDinner(swats)
      : phase === 'error'
        ? '<p>AI unavailable. Your shot and heat are safe.</p><div class="row">' +
          btn('retake', 'Retake') +
@@ -241,11 +247,12 @@ function render() {
            .join('') +
          '</div><form>' +
          btn('retake', 'Retake', 'RotateCcw') +
+         (voice.available ? btn('talk', 'Talk', 'Mic') : '') +
          '<input id="clue" autocomplete="off" aria-label="Your clue" maxlength="120" placeholder="I’m the one…" enterkeyhint="send"><button class="yellow" aria-label="Send clue" id="send">' +
          icon('Send') +
          '<span>Send clue</span></button></form>'
  }
- <small>${practice ? 'Local matching on this device.' : 'Your clue and game image go to an external AI service. Leave out personal details.'}</small></section>`
+ <small>${practice ? 'Local matching.' : 'Clue and game image go to external AI. Omit personal details.'} ${voice.available && phase === 'frozen' ? 'Tap or hold the mic. Your browser may send audio to its speech service.' : ''}</small></section>`
   } else {
     const receipt = phase === 'receipt',
       won = phase === 'won',
@@ -255,8 +262,8 @@ function render() {
  <p>${receipt ? 'Delivery instructions saved. Roommate problem unresolved.' : won ? 'Found you! ' + receiptLine(w.night, draft) : w.left <= 0 ? 'Your biryani is now a rice salad.' : 'He knew your name, room number and exact spice tolerance.'}</p>
  <div class="bill">
  <div>Chicken biryani <b>₹180</b></div>
- <div>${receipt ? 'Identifying you' : won ? ['Witness protection','Choreography','Friendship tax','Wedding catering'][w.night] : 'Emotional damage'} <b>₹${receipt?399:won?failures*10:49}</b></div>
- ${receipt?'<div>Delivery + therapy <b>₹74</b></div><div class="total">Total <b>₹653</b></div><p class="stamp">Rahul declined UPI</p>':''}${
+ <div>${receipt ? 'Identifying you' : won ? ['Witness protection', 'Choreography', 'Friendship tax', 'Wedding catering'][w.night] : 'Emotional damage'} <b>₹${receipt ? 399 : won ? failures * 10 : 49}</b></div>
+ ${receipt ? '<div>Delivery + therapy <b>₹74</b></div><div>Fly control × ' + swats + ' <b>−₹' + Math.min(swats, 653) + '</b></div><div class="total">Total <b>₹' + Math.max(0, 653 - swats) + '</b></div><p class="stamp">Rahul declined UPI</p>' : ''}${
    receipt
      ? '<div>4 nights cleared <b>' +
        sent +
@@ -288,10 +295,22 @@ function render() {
   }
   main.innerHTML = html
   if ($('review')) ($('review') as HTMLImageElement).src = shot.image
+  if ($('askingClue')) $('askingClue').textContent = draft
   if ($('quote')) $('quote').textContent = bestClue
   if ($('shot')) ($('shot') as HTMLImageElement).src = shot.image
   if ($('clue')) {
     const field = $('clue') as HTMLInputElement
+    if ($('talk'))
+      voice.bindMic(
+        $('talk'),
+        $('notice'),
+        field,
+        hindi ? 'hi-IN' : 'en-IN',
+        (text) => {
+          draft = text
+          dictated = true
+        },
+      )
     field.value = draft
     field.oninput = () => {
       draft = field.value
@@ -301,7 +320,8 @@ function render() {
       e.preventDefault()
       submit()
     }
-    field.focus({ preventScroll: true })
+    if (!matchMedia('(pointer:coarse)').matches)
+      field.focus({ preventScroll: true })
   }
   if (['won', 'lost', 'receipt'].includes(phase))
     main.querySelector('button')?.focus({ preventScroll: true })
@@ -329,12 +349,15 @@ function begin(copy = false, intro = false) {
   solo = copy
   practice = copy || !configured
   scores = []
+  swats = 0
   sent = 0
   bestClue = ''
   bestValue = 0
   sound(!muted)
-  notes([660, 880, 0, 660, 880])
-  notes([93, 75, 82, 65, 74, 55], 0.136, 'triangle', 0.51)
+  if (intro) {
+    cue('call')
+    cue('scooter')
+  }
   if (copy) round(1)
   else round(0, intro)
 }
@@ -357,7 +380,8 @@ function freeze() {
     marker = w.time + 2
     return
   }
-  notes([131, 64], 0.045, 'square')
+  cue('snap')
+  dictated = false
   draft = ''
   change('frozen')
 }
@@ -378,11 +402,13 @@ function resolve(matches: string[]) {
       (3 - failures) +
       (failures === 2 ? ' clue left' : ' clues left')
   speak(result + ' ' + last)
-  notes(won ? [440, 550, 660, 880] : [293, 233, 164])
+  cue(won ? 'handoff' : 'miss')
   change('reveal')
+  if (dictated && !muted) voice.reply(result)
 }
 async function submit(forceLocal = false) {
   if (!['frozen', 'error'].includes(phase)) return
+  if ($('send')?.hasAttribute('disabled')) return
   draft = draft.trim()
   if (!descriptive(draft)) {
     $('notice').textContent =
@@ -465,6 +491,7 @@ function after() {
 }
 function pause(camera = false) {
   paused = true
+  voice.abort()
   reset()
   sound(false)
   modal.innerHTML = camera
@@ -473,6 +500,7 @@ function pause(camera = false) {
  <p>Move with WASD, arrows or a tap. Stand out from 11 other students in black. Hold Space to wave, E for both hands or Q to dance.</p>
  <p>Press F or Look now! to freeze. Describe yourself to Ravi, then send. Three clues per night. Earlier wins earn more samosas.</p>
  <p>${phase === 'title' ? 'Ravi sees only the game image and clue. Leave personal details out.' : describe()}</p>
+ ${voice.available ? '<label><input type="checkbox" id="hindi" ' + (hindi ? 'checked' : '') + '> Recognize spoken Hindi</label>' : ''}
  <label><input type="checkbox" id="toggle" ${toggle ? 'checked' : ''}> Toggle gestures</label>
  <label><input type="checkbox" id="reduce" ${reduced ? 'checked' : ''}> Reduced motion</label>
  <label><input type="checkbox" id="relax" ${relaxed ? 'checked' : ''} ${phase === 'title' ? '' : 'disabled'}> Relaxed play · no clock ${phase === 'title' ? '' : '(set at gate)'}</label>
@@ -489,7 +517,7 @@ function resume() {
     queued = undefined
     done()
   } else if (phase === 'street' || phase === 'title') render()
-  else if (phase === 'frozen') $('clue').focus()
+  else if (phase === 'frozen') render()
 }
 modal.oncancel = (e) => {
   e.preventDefault()
@@ -497,6 +525,10 @@ modal.oncancel = (e) => {
   resume()
 }
 modal.onchange = () => {
+  if ($('hindi')) {
+    hindi = ($('hindi') as HTMLInputElement).checked
+    save('hindi', String(hindi))
+  }
   toggle = ($('toggle') as HTMLInputElement).checked
   save('toggle', String(toggle))
   relaxed = ($('relax') as HTMLInputElement).checked
@@ -520,11 +552,23 @@ document.addEventListener('click', async (e) => {
   const button = (e.target as Element).closest('button')
   if (!button) return
   const id = button.id
+  if (id === 'fly' && phase === 'asking' && !paused) {
+    if (button.classList.contains('splat')) return
+    $('swats').textContent = '× ' + ++swats
+    button.classList.add('splat')
+    notes([94, 225 + (swats % 7) * 50], 0.055, 'triangle', 0.56)
+    setTimeout(() => {
+      if (button.isConnected) button.classList.remove('splat')
+    }, 310)
+    return
+  }
   if (id !== 'send') button.blur()
   if (id.startsWith('suggest')) {
+    voice.abort()
+    dictated = false
     draft = suggestions()[Number(id.at(-1))]
     ;($('clue') as HTMLInputElement).value = draft
-    $('clue').focus()
+    if (!matchMedia('(pointer:coarse)').matches) $('clue').focus()
     $('notice').textContent = ''
     return
   }
@@ -558,6 +602,7 @@ document.addEventListener('click', async (e) => {
       break
     case 'mute':
       muted = !muted
+      if (muted) voice.silence()
       save('mute', String(muted))
       sound(!muted)
       button.outerHTML = smallBtn(
@@ -758,10 +803,13 @@ function updateHUD() {
         : objectives[w.night]
   if ($('objective').textContent !== objective)
     $('objective').textContent = objective
-  if (w.night === 3 && beat !== Math.floor(w.time * 6)) {
+  if (w.started && beat !== Math.floor(w.time * 6)) {
     beat = Math.floor(w.time * 6)
-    if (w.time % 8 < 3 || w.time % 8 > 7.4)
-      notes(beat % 3 ? [179, 96] : [86, 58], 0.082, 'triangle', 0.68)
+    rhythm(
+      beat,
+      w.me.pose === 'dance',
+      w.night === 3 && (w.time % 8 < 3 || w.time % 8 > 7.4),
+    )
   }
   const noise = Math.floor(w.time * 2)
   if (w.started && lastNoise !== noise) {
@@ -825,10 +873,7 @@ function run(now: number) {
     )
       $('thought').textContent = thoughts(age - 2)
     if (phase === 'asking' && age > 8 && $('wait')) {
-      $('wait').outerHTML =
-        '<div class="row">Heat paused. ' +
-        btn('switch', 'Stop waiting') +
-        '</div>'
+      $('wait').outerHTML = btn('switch', 'Stop waiting')
     } else if (phase === 'intro') {
       const line =
         age < 1.4
@@ -841,7 +886,9 @@ function run(now: number) {
                 'Sir… this is an engineering college.',
               )
       if ($('joke').innerHTML !== line) $('joke').innerHTML = line
+      if (age > 3.68 && age - dt <= 3.68) cue('bark')
       if (age > 2.8 && !$('count')) {
+        cue('whoosh')
         $('joke').insertAdjacentHTML(
           'beforebegin',
           '<div id="count">47 black T-shirts. One biryani.</div>',
@@ -907,6 +954,7 @@ visualViewport?.addEventListener('resize', fitKeyboard)
 visualViewport?.addEventListener('scroll', fitKeyboard)
 fitKeyboard()
 onpagehide = () => {
+  voice.abort()
   request?.abort()
   cam.stop()
 }
@@ -929,7 +977,11 @@ async function boot() {
     const status = fetch('/api/status', { signal: AbortSignal.timeout(2500) })
       .then((r) => r.json())
       .catch(() => ({ vision: false }))
-    await Promise.all([ready,document.fonts.load('700 24px Khand'),document.fonts.load('700 22px Kalam')])
+    await Promise.all([
+      ready,
+      document.fonts.load('700 24px Khand'),
+      document.fonts.load('700 22px Kalam'),
+    ])
     view = makeWorld(canvas, w)
     view.draw({ phase, age, labels, shot, reduced, misses: failures })
     configured = (await status).vision

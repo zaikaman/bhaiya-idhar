@@ -7,7 +7,7 @@
     "dev": "tsx server/index.ts --dev",
     "build": "tsc --noEmit && vite build",
     "start": "tsx server/index.ts",
-    "test:browser": "node tests/play.mjs && node tests/recovery.mjs && node tests/retry.mjs && node tests/input.mjs"
+    "test:browser": "node tests/play.mjs && node tests/recovery.mjs && node tests/retry.mjs && node tests/input.mjs && node tests/voice.mjs"
   },
   "repository": {
     "type": "git",
