@@ -7,3 +7,4 @@ tmp/
 .taste-skill/
 *.log
 *.tsbuildinfo
+demo/

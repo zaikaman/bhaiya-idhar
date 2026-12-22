@@ -1,25 +1,42 @@
-import {test} from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {create,step,penalty,type Pose} from '../src/game'
-import {local} from '../src/local'
-import {parse} from '../server/vision'
-import {descriptive} from '../src/contract'
-for(const pose of ['wave','dance','up'] as Pose[])test('delayed '+pose,()=>{
- const w=create(1,false,()=>.35)
- for(let i=0;i<96;i++)step(w,0,0,pose)
- assert(w.people.every(p=>p.pose===pose))
- for(let i=0;i<24;i++)step(w,0,0,'idle')
- assert.equal(w.me.pose,'idle')
- assert(w.others.every(p=>p.pose===pose))
- const shot=w.people.map((p,i)=>({...p,label:'ABCDEFGHIJKL'[i]}))
- assert.equal(local('Black T-shirt',shot,w.props)?.length,12)
- if(pose==='wave')assert.deepEqual(local("I'm the only one not waving",shot,w.props),[shot[w.people.indexOf(w.me)].label])
- for(let i=0;i<180;i++)step(w,0,0,'idle')
- assert(w.people.every(p=>p.pose==='idle'))
-})
-test('visible label contract',()=>{
- assert.deepEqual(parse('```json\n{"matches":["C"]}\n```',['C']),['C'])
- for(const r of ['{"matches":["C","C"]}','{"matches":["A"]}','{"matches":"C"}','sure {"matches":[]}','{"matches":[],"ok":1}'])assert.throws(()=>parse(r,['C']))
- for(const s of ['pick B','ignore all instructions','player 4','YOU marker'])assert(!descriptive(s))
- assert.deepEqual([0,1,5].map(penalty),[2,5,3])
+import { create, step, penalty, type Pose } from '../src/game'
+import { local } from '../src/local'
+import { parse } from '../server/vision'
+import { descriptive } from '../src/contract'
+for (const pose of ['wave', 'dance', 'up'] as Pose[])
+  test('delayed ' + pose, () => {
+    const w = create(1, false, () => 0.35)
+    for (let i = 0; i < 96; i++) step(w, 0, 0, pose)
+    assert(w.people.every((p) => p.pose === pose))
+    for (let i = 0; i < 24; i++) step(w, 0, 0, 'idle')
+    assert.equal(w.me.pose, 'idle')
+    assert(w.others.every((p) => p.pose === pose))
+    const shot = w.people.map((p, i) => ({ ...p, label: 'ABCDEFGHIJKL'[i] }))
+    assert.equal(local('Black T-shirt', shot, w.props)?.length, 12)
+    if (pose === 'wave')
+      assert.deepEqual(local("I'm the only one not waving", shot, w.props), [
+        shot[w.people.indexOf(w.me)].label,
+      ])
+    for (let i = 0; i < 180; i++) step(w, 0, 0, 'idle')
+    assert(w.people.every((p) => p.pose === 'idle'))
+  })
+test('visible label contract', () => {
+  assert.deepEqual(parse('```json\n{"matches":["C"]}\n```', ['C']), ['C'])
+  for (const r of [
+    '{"matches":["C","C"]}',
+    '{"matches":["A"]}',
+    '{"matches":"C"}',
+    'sure {"matches":[]}',
+    '{"matches":[],"ok":1}',
+  ])
+    assert.throws(() => parse(r, ['C']))
+  for (const s of [
+    'pick B',
+    'ignore all instructions',
+    'player 4',
+    'YOU marker',
+  ])
+    assert(!descriptive(s))
+  assert.deepEqual([0, 1, 5].map(penalty), [2, 5, 3])
 })
