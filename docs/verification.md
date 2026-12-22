@@ -29,13 +29,14 @@ Run `npm test` for the local simulation, poses, spawn safety, movement limits, b
 
 - Keyboard campaign with an intentional miss, pause, a 15-second frozen shot, receipt and replay.
 - Emulated phone campaign using the toggle setting and editable quick clues.
+- Simulated camera landmarks for alternating arms and shoulder sways, the dancing clue on a frozen frame, keyboard override and camera shutdown. Unit tests cover movement timing, tracking gaps, distance and jitter.
 - Mocked camera denial, invalid clues, repeated Enter, rate limiting, invalid or mismatched replies, a response while paused, an abandoned request and explicit local recovery.
 - Synthetic microphone tests covering English/Hindi settings, holding or tapping Talk, editable transcripts, blocked access, cancellation, stale recognizer events and the four-field request. A keyboard fly swat was also checked against the frozen picture.
 - Reduced motion and relaxed play, three misses and a retry on each night, with earlier scores preserved.
 - Pause menu alignment, tap-to-toggle instructions, locked timer and dialog fit at 1536 × 730, 844 × 390, 568 × 320, 390 × 844 and 320 × 720.
 - Multi-touch capture, an orientation change with a frozen image, simulated tab hiding and visible button bounds at 1920 × 1080, 1366 × 768, 844 × 390, 390 × 844, 360 × 800 and 320 × 720. Portrait checks also verify clearance between the thumbstick and Find me.
 
-The clean install, production build, ten automated Node tests and browser checks passed locally. A simulated video device successfully initialized the local MediaPipe runtime and released its tracks. Production policy blocked the runtime's external metrics request. Without a key the service reported vision disabled and rejected inference requests. The tracked files and generated build were checked for the configured secret.
+The clean install, production build, automated Node tests and browser checks passed locally. A simulated video device successfully initialized the local MediaPipe runtime and released its tracks. Production policy blocked the runtime's external metrics request. Without a key the service reported vision disabled and rejected inference requests. The tracked files and generated build were checked for the configured secret.
 
 ## Rendering checks
 

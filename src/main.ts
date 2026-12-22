@@ -518,7 +518,8 @@ function pause(camera = false) {
   modal.innerHTML =
     `<div class="banner"><h2 id="menuTitle">${heading}</h2><p>${caption}</p>${portrait('ravi')}</div>` +
     (camera
-      ? `<section class="cameraText"><h3>Hands where I can see them!</h3><p>Raise one hand to wave, both for hands up. Lower them to stop.</p>
+      ? `<section class="cameraText"><h3>Hands where I can see them!</h3><p>Raise one hand to wave, both for hands up.</p>
+    <p><strong>Dance!</strong> Raise one hand at a time. Left, right, left! Or sway your shoulders side to side for three beats with hands down. Hold still to stop.</p>
     <p>Your video stays on this device. Ravi gets your clue and the illustrated scene. MediaPipe may send usage metrics to Google.</p></section>
     <div class="menuActions">${btn('cancel', 'Cancel', undefined, 'link')}${btn('allow', 'Turn camera on', 'Video', 'yellow')}</div>`
       : `<div class="spread">${guide(toggle)}
@@ -692,7 +693,7 @@ document.addEventListener('click', async (e) => {
       button.disabled = true
       button.textContent = 'Starting camera…'
       try {
-        await cam.start()
+        await cam.start(() => phase === 'street' && !paused)
         if (button.isConnected && paused) resume()
       } catch {
         if (button.isConnected && paused) {

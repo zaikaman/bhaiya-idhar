@@ -1,8 +1,6 @@
 import type { Pose } from './game'
-import type {
-  PoseLandmarker,
-  NormalizedLandmark,
-} from '@mediapipe/tasks-vision'
+import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import { CameraPose } from './cameraPose'
 export let camPose: Pose = 'idle',
   active = false
 let stream: MediaStream | undefined,
@@ -28,14 +26,7 @@ export function stop() {
   model?.close()
   model = undefined
 }
-function read(a?: NormalizedLandmark[]): Pose | null {
-  if (!a || [11, 12, 15, 16].some((i) => a[i].visibility < 0.56)) return null
-  const d = Math.abs(a[11].x - a[12].x) * 0.14
-  const l = a[15].y < a[11].y - d,
-    r = a[16].y < a[12].y - d
-  return l && r ? 'up' : l || r ? 'wave' : 'idle'
-}
-async function load(id: number) {
+async function load(id: number, playing: () => boolean) {
   const feed = await navigator.mediaDevices.getUserMedia({
     video: { width: 480, height: 360, facingMode: 'user' },
     audio: false,
@@ -63,38 +54,29 @@ async function load(id: number) {
   model = task
   active = true
   panel.hidden = false
-  let prev: Pose = 'idle',
-    start = 0,
-    valid = 0
+  let reader: CameraPose | undefined
   timer = window.setInterval(() => {
-    if (video.readyState < 2 || document.hidden) {
+    if (video.readyState < 2 || document.hidden || !playing()) {
+      reader = undefined
       camPose = 'idle'
       return
     }
     const t = performance.now()
     try {
-      const p = read(task.detectForVideo(video, t).landmarks[0])
-      if (p === null) {
-        if (t - valid > 300) camPose = 'idle'
-        return
-      }
-      valid = t
-      if (prev !== p) {
-        prev = p
-        start = t
-      }
-      if (t - start > 115) camPose = p
+      reader ??= new CameraPose()
+      camPose = reader.read(task.detectForVideo(video, t).landmarks[0], t)
     } catch {
+      reader = undefined
       camPose = 'idle'
     }
   }, 74)
 }
-export async function start() {
+export async function start(playing: () => boolean) {
   stop()
   let deadline = 0
   try {
     await Promise.race([
-      load(session),
+      load(session, playing),
       new Promise((_, reject) => {
         deadline = window.setTimeout(reject, 20000)
       }),

@@ -301,6 +301,11 @@ label.option {
   margin: 12px 0;
   line-height: 1.35;
 }
+.cameraText strong {
+  color: #aa260c;
+  font: 400 1.16em/1 var(--display);
+  letter-spacing: 0.04em;
+}
 .cameraText p:last-child {
   font-size: 16px;
 }
@@ -433,6 +438,15 @@ label.option {
   }
 }
 @media (max-height: 590px) and (orientation: landscape) {
+  .cameraText {
+    padding: 15px 7%;
+  }
+  .cameraText p,
+  .cameraText p:last-child {
+    margin: 6px 0;
+    font-size: 15px;
+    line-height: 1.16;
+  }
   dialog.playMenu,
   dialog.cameraMenu {
     font-size: 15px;
