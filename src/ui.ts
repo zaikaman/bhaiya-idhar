@@ -1,6 +1,7 @@
 import { portrait, stamp, type Stamp } from './panels'
 import {
   Trophy,
+  Award,
   ShoppingBag,
   Copy,
   Share2,
@@ -18,10 +19,12 @@ import {
   Eye,
   ScanFace,
   ArrowRight,
+  ArrowLeft,
   Move,
 } from 'lucide'
 const icons = {
   Trophy,
+  Award,
   ShoppingBag,
   Copy,
   Share2,
@@ -39,6 +42,7 @@ const icons = {
   Eye,
   ScanFace,
   ArrowRight,
+  ArrowLeft,
   Move,
 }
 type SymbolName = keyof typeof icons | Stamp

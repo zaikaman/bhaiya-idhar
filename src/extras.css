@@ -316,7 +316,8 @@ section.album {
   pointer-events: auto;
   touch-action: pan-y;
   overflow: auto;
-  padding: 0 4% 8px;
+  overscroll-behavior: contain;
+  padding: 0 4% 12px;
   padding-inline: clamp(14px, 3vw, 30px);
   text-align: center;
   animation: cut 0.22s ease-out;
@@ -359,14 +360,18 @@ section.album {
 .album nav {
   display: flex;
   justify-content: center;
-  gap: 6%;
-  margin: 18px auto 10px;
+  gap: clamp(6px, 2.5%, 16px);
+  margin: 14px auto 10px;
 }
 .album nav button {
   border-radius: 1px;
   rotate: -2deg;
-  font-size: clamp(18px, 4.3vw, 24px);
-  padding: 6px 10px;
+  font-size: clamp(16px, 3.8vw, 22px);
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.album nav button:nth-child(2) {
+  rotate: 1.5deg;
 }
 .album nav .current {
   background: var(--grain), #12394c;
@@ -377,9 +382,9 @@ section.album {
   margin: 0.55em 0;
 }
 .album h3 {
-  margin: 14px 0 8px;
+  margin: 10px 0 6px;
   text-align: left;
-  font: 400 24px var(--display);
+  font: 400 22px var(--display);
   letter-spacing: 0.04em;
 }
 .honours {
@@ -415,9 +420,133 @@ section.album {
 .earned b {
   color: #a02910;
 }
-.album summary {
-  cursor: pointer;
-  line-height: 2.6;
+.rankBar {
+  margin: 6px auto 8px;
+  max-width: 520px;
+  text-align: left;
+}
+.rankBarText {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font: 700 15px/1.2 var(--letter);
+  margin-bottom: 5px;
+}
+.rankBarText b {
+  font: 400 18px/1 var(--display);
+  letter-spacing: 0.04em;
+  color: #a02910;
+}
+.rankTrack {
+  height: 12px;
+  background: #efe0bc;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.rankTrack i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--gold) 0 6px,
+    #ffa91c 6px 12px
+  );
+  border-right: 2px solid var(--ink);
+}
+.rankList {
+  margin: 6px auto 6px;
+  max-width: 480px;
+  background: var(--grain), #fff9e6;
+  border: 2.5px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 3px 4px 0 var(--ink);
+  padding: 2px 12px;
+  rotate: 0.4deg;
+  text-align: left;
+  animation: cut 0.18s ease-out;
+}
+.rankRow {
+  display: grid;
+  grid-template-columns: 44px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  color: #5b4630;
+}
+.rankRow + .rankRow {
+  border-top: 1.5px dashed #81533480;
+}
+.rankGoal {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  padding: 2px 4px;
+  font: 400 17px/1 var(--display);
+  letter-spacing: 0.03em;
+  background: #efe0bc;
+  border: 2px dashed #815334;
+  border-radius: 4px;
+  color: #6b4e31;
+}
+.rankName {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font: 700 16px/1.15 var(--letter);
+}
+.rankNow {
+  font: 400 13px/1 var(--display);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #12394c;
+  color: var(--paper);
+  padding: 3px 6px 2px;
+  border: 1.5px solid var(--ink);
+  rotate: -3deg;
+}
+.rankMark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px dashed #9b7d5b;
+  border-radius: 50%;
+  color: var(--ink);
+}
+.rankMark svg {
+  width: 15px;
+  height: 15px;
+}
+.rankRow.reached {
+  color: var(--ink);
+}
+.rankRow.reached .rankGoal {
+  background: var(--gold);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  rotate: -3deg;
+}
+.rankRow.reached .rankName {
+  font: 400 19px/1.1 var(--display);
+  letter-spacing: 0.035em;
+  color: #a02910;
+}
+.rankRow.reached .rankMark {
+  background: var(--gold);
+  border: 2.5px solid var(--ink);
+  rotate: -8deg;
+}
+.rankRow.isCurrent {
+  background: #ffefc2;
+  margin-inline: -12px;
+  padding-inline: 14px;
+}
+.album .link {
+  margin: 10px auto 4px;
 }
 .samples {
   display: grid;
@@ -443,7 +572,7 @@ section.album {
 }
 .sample img {
   width: 100%;
-  height: clamp(46px, 11vh, 88px);
+  height: clamp(46px, 10vh, 74px);
   object-fit: cover;
   border-bottom: 2px solid;
 }
@@ -537,7 +666,16 @@ section.album {
     width: 18px;
   }
   .album nav {
-    gap: 8px;
+    gap: 6px;
+  }
+  .album nav button {
+    font-size: 15px;
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .album nav button svg {
+    width: 16px;
+    height: 16px;
   }
 }
 .dailySlip {
@@ -779,16 +917,6 @@ section.album {
 .phoneCall .yellow:disabled {
   cursor: default;
   filter: grayscale(1);
-}
-.retryCall {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-.retryCall button {
-  font-size: 19px;
 }
 @media (max-aspect-ratio: 11/10) {
   .shift {

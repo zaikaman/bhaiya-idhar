@@ -1,5 +1,12 @@
 * {
   box-sizing: border-box;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 :root {
   --ink: #121511;
@@ -169,17 +176,75 @@ button:focus-visible {
   display: none;
 }
 .link {
-  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 16px;
+  background: var(--grain), #fff8e2;
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 3px 10px 3px 8px;
+  box-shadow: 2px 3px 0 var(--ink);
+  font: 400 19px/1 var(--display);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  text-decoration: none;
+  rotate: -1deg;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s,
+    background-color 0.12s;
+}
+.link svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+.link:hover {
+  background: var(--grain), #ffe184;
+  filter: none;
+  transform: translateY(-2px);
+  box-shadow: 3px 4px 0 var(--ink);
+}
+.link:active {
+  background: var(--grain), var(--gold);
+  transform: translateY(2px);
   box-shadow: none;
-  border: none;
-  font: 700 16px var(--letter);
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+}
+.ticketLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ticket .link {
+  font-size: 17px;
+  padding: 8px 14px;
+}
+.ticket.blue .link {
+  background: var(--grain), #eefafd;
+  border-color: #102c3c;
+  color: #102c3c;
+  box-shadow: 2px 3px 0 #102c3c;
+}
+.ticket.blue .link:hover {
+  background: var(--grain), #ffdf76;
+  box-shadow: 3px 4px 0 #102c3c;
+}
+.ticket.chai .link {
+  border-color: #4f1d09;
+  color: #3f1505;
+  box-shadow: 2px 3px 0 #4f1d09;
+}
+.ticket.chai .link:hover {
+  background: var(--grain), #ffd166;
+  box-shadow: 3px 4px 0 #4f1d09;
 }
 header,
 .tools,
-.row,
 .loc,
 .caller,
 footer,
@@ -646,7 +711,7 @@ kbd {
   font-size: clamp(19px, 2vw, 25px);
   padding: 16px 30px;
 }
-:is(.frozen, .asking, .error) main {
+:is(.frozen, .asking) main {
   background-color: #0e1619;
   background-image: radial-gradient(#fec06114 0.9px, transparent 1px);
   background-size: 5px 5px;
@@ -687,8 +752,7 @@ kbd {
   padding-bottom: env(safe-area-inset-bottom);
 }
 form,
-.quick,
-.row {
+.quick {
   justify-content: center;
   margin: 9px 0;
 }
@@ -944,7 +1008,6 @@ body:not(.street) #preview {
     padding: 5px 8px;
     line-height: 1.14;
   }
-  .row button,
   form button {
     font-size: 14px !important;
     padding: 6px !important;
@@ -1185,7 +1248,7 @@ body:not(.street) #preview {
     width: 54%;
     height: calc(100% - 54px);
   }
-  :is(.frozen, .asking, .error) main {
+  :is(.frozen, .asking) main {
     flex-direction: row;
     padding: 56px 10px 6px;
   }

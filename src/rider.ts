@@ -21,7 +21,7 @@ export class Call {
   selected = ''
   delivered = false
   pending?: Packet
-  error = false
+  localReply = false
   constructor(
     readonly number: number,
     tall: boolean,
@@ -124,7 +124,7 @@ export class Call {
         line ?? lines[(this.seed + this.conversation.length) % lines.length],
     })
     this.pending = undefined
-    this.error = false
+    this.localReply = line === undefined
     return true
   }
   pick(letter: string) {

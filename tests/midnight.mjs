@@ -16,7 +16,7 @@ async function open(seed, phone = false) {
   })
   p.setDefaultTimeout(7500)
   p.on('pageerror', (e) => errors.push(e.message))
-  await p.route('**/api/status', (r) => r.fulfill({ json: { vision: true } }))
+  await p.route('**/api/status', (r) => r.fulfill({ json: { vision: phone } }))
   await p.addInitScript(
     ({ seed, phone }) => {
       localStorage.setItem('bhaiya:bestAI visionfalse', '11')
@@ -45,7 +45,7 @@ try {
     errors.push('Unexpected live request')
     return r.abort()
   })
-  await p.click('#startLocal')
+  await p.click('#startRun')
   const walk = async (right) => {
     await p.mouse.click(right ? 998 : 368, 585)
     await p.waitForTimeout(2200)
@@ -101,7 +101,7 @@ try {
     '11',
   )
   await p.click('#midnight')
-  await p.click('#startLocal')
+  await p.click('#startRun')
   for (let left = 2; left >= 0; left--) {
     const mix = await p.innerText('.mix')
     for (let i = 0; i < 3; i++) {
@@ -126,7 +126,7 @@ try {
   }
   assert.match(await p.innerText('.midnightTicket'), /Shift over!/)
   await p.click('#againRun')
-  await p.click('#startLocal')
+  await p.click('#startRun')
   assert.match(await p.innerText('.nightHUD'), /0 delivered/i)
   assert.equal(await p.getAttribute('.lives', 'aria-label'), '3 lives left')
   await p.close()
@@ -151,6 +151,7 @@ try {
     }
     return r.fulfill({ status: 429 })
   })
+  assert.equal(await phone.locator('#startLocal').count(), 0)
   await phone.tap('#startRun')
   assert.equal(await phone.innerText('#seconds'), '∞')
   await phone.tap('#up')
@@ -165,13 +166,10 @@ try {
   await phone.tap('#fly')
   await phone.waitForSelector('#switch', { timeout: 13000 })
   await phone.tap('#switch')
-  await phone.tap('#retryAI')
-  await phone.waitForSelector('#local')
+  await phone.tap('#send')
+  await phone.waitForSelector('#continueRun')
   assert.equal(photos.length, 2)
   assert.equal(photos[0], photos[1])
-  assert.match(await phone.innerText('.composer'), /whole run local/)
-  await phone.tap('#local')
-  await phone.waitForSelector('#continueRun')
   assert.match(await phone.innerText('.ticket'), /Local practice/)
   assert.match(await phone.innerText('.bill'), /3 lives left/)
   assert.match(await phone.innerText('.bill'), /1 \/ 5/)

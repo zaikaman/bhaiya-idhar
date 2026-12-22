@@ -25,6 +25,7 @@ async function open(mobile) {
   await p.clock.setFixedTime(new Date(day + 'T23:59:00Z'))
   await p.goto(url)
   await p.click('#daily')
+  assert.equal(await p.locator('#dailyLocal').count(), 0)
   await p.click('#dailyStart')
   assert.equal(await p.evaluate((k) => localStorage.getItem(k), storage), null)
   await p.click('#look')
@@ -45,10 +46,13 @@ try {
   const wallet = () =>
     p.evaluate(() => JSON.parse(localStorage.getItem('bhaiya:locker')))
   let n = 1
+  let outage = false
   await p.route('**/api/identify', async (r) => {
     const data = r.request().postDataJSON()
-    assert.ok(n <= 7)
-    if (n === 7) return r.fulfill({ status: 429 })
+    if (n === 7 && !outage) {
+      outage = true
+      return r.fulfill({ status: 429 })
+    }
     const o = orders[n - 1],
       w = build(o, true)
     const label = snapshot(w, seeded(o.seed)).answer
@@ -78,10 +82,12 @@ try {
           j < misses ? 'Blue shirt' : right ? 'Far right' : 'Far left',
         )
         await click('send')
-        if (!replay && n === 7) {
-          await click('local')
-          assert.equal((await state()).local, true)
-        }
+        if (!replay && n >= 7)
+          await p.waitForSelector(
+            n === 7
+              ? '.verdict:has-text("Local")'
+              : '.verdict:has-text("Live")',
+          )
         if (j < misses && j < 2) {
           await p.waitForSelector('#look')
           if (!replay && n === 3 && j === 0) {
@@ -95,6 +101,7 @@ try {
         }
       }
       await p.waitForSelector('.dailySlip')
+      if (!replay && n === 7) assert.equal((await state()).local, true)
       assert.equal(
         await p
           .locator('.strip span')
@@ -112,7 +119,7 @@ try {
       await p.check('#include')
       assert.match(await p.innerText('#sharePreview'), /Far left/)
       await click('dailyPractice')
-    }
+    } else assert.match(await p.innerText('.dailySlip'), /Live · Timed/)
   }
   await click('official')
   assert.match(await p.innerText('#sharePreview'), /22\/30/)

@@ -36,6 +36,7 @@ import {
 import {
   gate,
   locker,
+  type AlbumTab,
   dailyBrief,
   dailyTicket,
   dailyHUD,
@@ -84,7 +85,6 @@ type Phase =
   | 'street'
   | 'frozen'
   | 'asking'
-  | 'error'
   | 'reveal'
   | 'won'
   | 'walkoff'
@@ -103,7 +103,8 @@ let muted = get('mute') === 'true',
       : get('reduce') === 'true'
 let phase: Phase = 'title',
   configured = false,
-  practice = false,
+  usedLocal = false,
+  lastLocal = false,
   age = 0,
   paused = false,
   marker = 0
@@ -144,7 +145,7 @@ let daily: Daily | undefined,
 let call: Call | undefined,
   callPhoto = '',
   speaker = 0,
-  shop = false
+  albumTab: AlbumTab = 'badges'
 let lastCheckpoint = 0,
   streak = 0,
   usedCamera = false,
@@ -165,13 +166,13 @@ function openDaily(d = active() ?? fresh(today(), !configured, titleClock())) {
   if (d.scores.length === 10) change('receipt')
   else change('briefing')
 }
-function startDaily(local: boolean, replay = false) {
+function startDaily(replay = false) {
   if (!daily) return
   if (!daily.revision && !replay && daily.day !== today()) return openDaily()
-  if (replay) daily = fresh(daily.day, local, titleClock())
+  if (replay) daily = fresh(daily.day, !configured, titleClock())
   dailyReplay = replay
   relaxed = daily.relaxed
-  practice = daily.local = local || daily.local || !configured
+  usedLocal = daily.local
   sound(!muted)
   cue('call')
   streak = 0
@@ -288,8 +289,7 @@ async function reply() {
   const c = call,
     packet = c?.pending
   if (!c || !packet) return
-  c.error = false
-  if (!practice) {
+  if (configured) {
     render()
     const controller = (request = new AbortController())
     const timer = setTimeout(() => controller.abort(), 9500)
@@ -312,27 +312,21 @@ async function reply() {
         throw Error()
     } catch {
       if (request !== controller || call !== c) return
-      c.error = true
+      c.accept(packet)
     } finally {
       clearTimeout(timer)
       if (request === controller) request = undefined
     }
   } else c.accept(packet)
   render()
-  speak(
-    c.error
-      ? 'Call dropped. Retry or continue locally.'
-      : c.conversation.at(-1)!.line + ' ' + c.left + ' questions left.',
-  )
+  speak(c.conversation.at(-1)!.line + ' ' + c.left + ' questions left.')
   $(
-    c.error
-      ? 'retryCall'
-      : c.left
-        ? c.conversation.length === 1
-          ? 'ask-row'
-          : 'ask-' +
-            (['row', 'place'].find((q) => c.canAsk(q as Question)) ?? 'pose')
-        : 'pick-A',
+    c.left
+      ? c.conversation.length === 1
+        ? 'ask-row'
+        : 'ask-' +
+          (['row', 'place'].find((q) => c.canAsk(q as Question)) ?? 'pose')
+      : 'pick-A',
   )?.focus({ preventScroll: true })
 }
 function pick(letter: string) {
@@ -343,10 +337,10 @@ function pick(letter: string) {
   }
 }
 
-const mode = () =>
+const mode = (local = usedLocal) =>
   daily
-    ? (practice ? 'Local' : 'Live') + (dailyReplay ? ' practice' : ' · Daily')
-    : practice
+    ? (local ? 'Local' : 'Live') + (dailyReplay ? ' practice' : ' · Daily')
+    : local
       ? 'Local practice'
       : 'AI vision'
 let midnight: MidnightRun | undefined
@@ -360,8 +354,8 @@ const recordKey = (local: boolean) =>
   (relaxed ? 'untimed' : 'timed')
 const record = (local: boolean) => Number(get(recordKey(local))) || 0
 function bankRun() {
-  if (midnight && midnight.completed > record(practice))
-    save(recordKey(practice), String(midnight.completed))
+  if (midnight && midnight.completed > record(usedLocal))
+    save(recordKey(usedLocal), String(midnight.completed))
 }
 const score = () => scores.reduce((a, b) => a + b, 0)
 const speak = (text: string) => {
@@ -411,7 +405,7 @@ const objectives = [
   'Wait for a gap. Combine a place and pose.',
 ]
 function describe() {
-  const frozen = ['frozen', 'asking', 'error', 'reveal'].includes(phase)
+  const frozen = ['frozen', 'asking', 'reveal'].includes(phase)
   const m = frozen ? shot.people.find((p) => p.label === shot.answer)! : w.me
   const others = frozen
     ? shot.people.filter((p) => p !== m)
@@ -483,19 +477,19 @@ function render() {
   let html = ''
   if (phase === 'title') {
     alternate = profile().menu !== 'original'
-    html = gate(tools(), unlocked, mode())
+    html = gate(tools(), unlocked, configured)
   } else if (phase === 'album') {
-    html = locker(shop)
+    html = locker(albumTab)
   } else if (phase === 'riderIntro') {
     html = riderBrief(configured)
   } else if (phase === 'rider' && call) {
-    html = riderScreen(call, callPhoto, practice, scores)
+    html = riderScreen(call, callPhoto, scores)
   } else if (phase === 'briefing' && daily) {
-    html = dailyBrief(daily, orders[daily.scores.length], configured)
+    html = dailyBrief(daily, orders[daily.scores.length])
   } else if (daily && ['lost', 'won', 'receipt'].includes(phase)) {
     html = dailyTicket(daily, orders[daily.scores.length], dailyReplay)
   } else if (phase === 'briefing' && midnight) {
-    html = briefing(midnight, configured, relaxed, record)
+    html = briefing(midnight, relaxed, record(!configured))
   } else if (phase === 'intro') {
     html =
       '<header>' +
@@ -523,42 +517,34 @@ function render() {
  ${w.rules.includes('silent') ? '<div class="quiet">Silent Hostel · Move only</div>' : `<div class="actions"><small>${toggle ? 'Tap to toggle' : 'Hold a pose'}</small>${btn('wave', 'Wave', undefined, '', 'Space')}${btn('up', 'Hands up', undefined, '', 'E')}${btn('dance', 'Dance', undefined, '', 'Q')}</div>`}
  ${btn('look', 'Look now!', 'Camera', 'yellow', 'F')}</section><div id="walk">WASD / arrows · Tap the street to move</div>`
     else
-      html += `<div class="verdict">${labels.length === 1 && labels[0] !== shot.answer ? '<img id="review" alt="Ravi’s original shot">' : ''}${message(mode() + ' · ' + labels.length + ' match' + (labels.length === 1 ? '' : 'es'), result, last)}</div>`
-  } else if (['frozen', 'asking', 'error'].includes(phase)) {
+      html += `<div class="verdict">${labels.length === 1 && labels[0] !== shot.answer ? '<img id="review" alt="Ravi’s original shot">' : ''}${message(mode(lastLocal) + ' · ' + labels.length + ' match' + (labels.length === 1 ? '' : 'es'), result, last)}</div>`
+  } else if (['frozen', 'asking'].includes(phase)) {
     html = `<div class="photoTop"><b>${icon('ScanFace')} Ravi sees this moment</b>${smallBtn('describe', 'Describe scene', 'Eye')}${tools()}</div>
  <div class="photo"><img id="shot" alt="Ravi’s exact frozen view, with letter tags" /></div>
  <section class="composer">
- <div class="note">${mode()} · ${phase === 'asking' ? '<q id="askingClue"></q>' : w.rules.includes('network') ? '<strong id="wordCount"></strong>' : 'Describe the person, not the letter.'}</div>
+ <div class="note">${mode(!configured)} · ${phase === 'asking' ? '<q id="askingClue"></q>' : w.rules.includes('network') ? '<strong id="wordCount"></strong>' : 'Describe the person, not the letter.'}</div>
  <div id="notice" role="status"></div>
  ${
    phase === 'asking'
      ? watchDinner(swats)
-     : phase === 'error'
-       ? '<p>AI unavailable. Your shot and heat are safe.' +
-         (midnight || daily ? ' Switching makes this whole run local.' : '') +
-         '</p><div class="row">' +
-         btn('retake', 'Retake') +
-         btn('local', 'Continue locally') +
-         btn('retryAI', 'Retry AI', 'RotateCcw', 'yellow') +
-         '</div>'
-       : '<div class="quick">' +
-         suggestions()
-           .map((s, i) => btn('suggest' + i, s))
-           .join('') +
-         '</div><form>' +
-         btn('retake', 'Retake', 'RotateCcw') +
-         (voice.available ? btn('talk', 'Talk', 'Mic') : '') +
-         '<input id="clue" autocomplete="off" aria-label="Your clue" maxlength="120" placeholder="I’m the one…" enterkeyhint="send"><button class="yellow" aria-label="Send clue" id="send">' +
-         icon('Send') +
-         '<span>Send clue</span></button></form>'
+     : '<div class="quick">' +
+       suggestions()
+         .map((s, i) => btn('suggest' + i, s))
+         .join('') +
+       '</div><form>' +
+       btn('retake', 'Retake', 'RotateCcw') +
+       (voice.available ? btn('talk', 'Talk', 'Mic') : '') +
+       '<input id="clue" autocomplete="off" aria-label="Your clue" maxlength="120" placeholder="I’m the one…" enterkeyhint="send"><button class="yellow" aria-label="Send clue" id="send">' +
+       icon('Send') +
+       '<span>Send clue</span></button></form>'
  }
- <small>${practice ? 'Local matching.' : 'Clue and game image go to external AI. Omit personal details.'} ${voice.available && phase === 'frozen' ? 'Tap or hold the mic. Your browser may send audio to its speech service.' : ''}</small></section>`
+ <small>${configured ? 'Clue and game image go to external AI. Omit personal details.' : 'Local matching.'} ${voice.available && phase === 'frozen' ? 'Tap or hold the mic. Your browser may send audio to its speech service.' : ''}</small></section>`
   } else if (midnight) {
     html = nightTicket(
       midnight,
       phase === 'won',
       mode() + ' · ' + (relaxed ? 'No timer' : 'Timed'),
-      record(practice),
+      record(usedLocal),
       swats,
       failures,
       !w.left,
@@ -596,8 +582,8 @@ function render() {
        : '<b>Try this</b><p>' + objectives[w.night] + '</p>'
  }</div>
  ${receipt ? invitation : ''}
- ${receipt ? btn('again', 'Play again', 'RotateCcw', 'yellow') : won ? btn('next', 'Next night  ·  #' + (4748 + w.night), 'ArrowRight', 'yellow') : btn('retry', 'Try again', 'RotateCcw', 'yellow') + btn('restart', 'Restart run', undefined, 'link')}
- ${btn('home', 'Back to gate', undefined, 'link')}</section>`
+ ${receipt ? btn('again', 'Play again', 'RotateCcw', 'yellow') : won ? btn('next', 'Next night  ·  #' + (4748 + w.night), 'ArrowRight', 'yellow') : btn('retry', 'Try again', 'RotateCcw', 'yellow')}
+ <div class="ticketLinks">${!receipt && !won ? btn('restart', 'Restart run', undefined, 'link') : ''}${btn('home', 'Back to gate', 'ArrowLeft', 'link')}</div></section>`
   }
   if (phase === 'street' && daily) html += dailyAside(daily)
   main.innerHTML = html
@@ -742,7 +728,7 @@ function begin(intro = false, endless = false) {
   midnight = endless
     ? new MidnightRun(crypto.getRandomValues(new Uint32Array(1))[0])
     : undefined
-  practice = !configured
+  usedLocal = !configured
   scores = []
   swats = 0
   sent = 0
@@ -796,7 +782,12 @@ function freeze() {
   draft = ''
   change('frozen')
 }
-function resolve(matches: string[]) {
+function resolve(matches: string[], fallback = false) {
+  lastLocal = fallback
+  if (fallback) {
+    usedLocal = true
+    if (daily) daily.local = true
+  }
   const n = matches.length
   labels = matches
   sent++
@@ -846,8 +837,18 @@ function resolve(matches: string[]) {
   change('reveal')
   if (dictated && !muted) voice.reply(result)
 }
-async function submit(forceLocal = false) {
-  if (!['frozen', 'error'].includes(phase)) return
+function resolveLocally() {
+  const list = local(draft, shot.people, shot.props)
+  if (list === null) {
+    change('frozen')
+    $('notice').textContent =
+      'AI unavailable. Try a suggested clue, pose or landmark.'
+    return
+  }
+  resolve(list, true)
+}
+async function submit() {
+  if (phase !== 'frozen') return
   if ($('send')?.hasAttribute('disabled')) return
   draft = draft.trim()
   if (!checkWords()) return
@@ -856,25 +857,7 @@ async function submit(forceLocal = false) {
       'Describe a gesture or a landmark. No letters or instructions.'
     return
   }
-  if (forceLocal) {
-    practice = true
-    if (daily) {
-      daily.local = true
-      checkpointDaily()
-      if (!daily) return
-    }
-  }
-  if (practice) {
-    const list = local(draft, shot.people, shot.props)
-    if (list === null) {
-      change('frozen')
-      $('notice').textContent =
-        'Try a quick clue. Local practice knows poses and landmarks.'
-      return
-    }
-    resolve(list)
-    return
-  }
+  if (!configured) return resolveLocally()
   change('asking')
   const controller = (request = new AbortController())
   const requestId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join(
@@ -882,7 +865,7 @@ async function submit(forceLocal = false) {
     ),
     allowedLabels = shot.people.map((p) => p.label).sort()
   const timer = setTimeout(() => controller.abort(), 26000)
-  let done = () => change('error')
+  let done = resolveLocally
   try {
     const r = await fetch('/api/identify', {
       method: 'POST',
@@ -993,7 +976,7 @@ function pause(camera = false) {
      ${option('relax', 'No timer', title ? 'Play at your own pace' : 'Change at the gate', relaxed, !title)}
      </section></div>
      <p class="brief">${title ? 'Stand out, freeze the scene, then tell Ravi how to find you. You get three clues each night. Fewer clues earn more samosas. Keep personal details out.' : describe()}</p>
-     <div class="menuActions">${title ? '' : btn('home', 'Back to gate', undefined, 'link')}${btn('resume', title ? 'Got it' : 'Resume', 'Play', 'yellow')}</div>`)
+     <div class="menuActions">${title ? '' : btn('home', 'Back to gate', 'ArrowLeft', 'link')}${btn('resume', title ? 'Got it' : 'Resume', 'Play', 'yellow')}</div>`)
   modal.showModal()
   $(camera ? 'allow' : 'resume').focus({ preventScroll: true })
   modal.scrollTop = 0
@@ -1091,23 +1074,23 @@ document.addEventListener('click', async (e) => {
   switch (id) {
     case 'locker':
     case 'shop':
+    case 'ranks':
     case 'badges':
-      shop = id === 'shop'
+      albumTab = id === 'shop' || id === 'ranks' ? id : 'badges'
       change('album')
-      $(shop ? 'shop' : 'badges').focus({ preventScroll: true })
+      $(albumTab).focus({ preventScroll: true })
       break
     case 'daily':
       openDaily()
       break
     case 'dailyStart':
-    case 'dailyLocal':
-      startDaily(id === 'dailyLocal')
+      startDaily()
       break
     case 'dailyNext':
       round(-1)
       break
     case 'dailyPractice':
-      startDaily(daily!.local, true)
+      startDaily(true)
       break
     case 'official':
       openDaily(saved(daily!.day))
@@ -1120,19 +1103,8 @@ document.addEventListener('click', async (e) => {
       change('riderIntro')
       break
     case 'riderStart':
-    case 'riderLocal':
-      practice = !configured || id === 'riderLocal'
       scores = []
       nextCall()
-      break
-    case 'retryCall':
-      reply()
-      break
-    case 'offline':
-      request?.abort()
-      request = undefined
-      practice = true
-      reply()
       break
     case 'deliver':
       if (call?.deliver()) {
@@ -1157,9 +1129,7 @@ document.addEventListener('click', async (e) => {
     case 'againRun':
       if (unlocked) begin(false, true)
       break
-    case 'startLocal':
     case 'startRun':
-      practice = id === 'startLocal' || !configured
       round(-1)
       break
     case 'continueRun':
@@ -1217,13 +1187,7 @@ document.addEventListener('click', async (e) => {
     case 'switch':
       request?.abort()
       request = undefined
-      change('error')
-      break
-    case 'local':
-      submit(true)
-      break
-    case 'retryAI':
-      submit()
+      change('frozen')
       break
     case 'describe':
       $('notice').textContent = describe()
@@ -1267,7 +1231,7 @@ onkeydown = (e) => {
   if (e.code === 'Escape') {
     e.preventDefault()
     if (['briefing', 'album', 'riderIntro', 'rider'].includes(phase)) home()
-    else if (phase === 'frozen' || phase === 'error') change('street')
+    else if (phase === 'frozen') change('street')
     else pause()
     return
   }
@@ -1363,15 +1327,9 @@ document.onvisibilitychange = () => {
   if (document.hidden) {
     checkpointDaily()
     if (
-      [
-        'intro',
-        'street',
-        'asking',
-        'frozen',
-        'reveal',
-        'error',
-        'walkoff',
-      ].includes(phase) &&
+      ['intro', 'street', 'asking', 'frozen', 'reveal', 'walkoff'].includes(
+        phase,
+      ) &&
       !paused
     )
       pause()
@@ -1584,7 +1542,7 @@ function run(now: number) {
           : 2.65)
     )
       after()
-    if (!['frozen', 'asking', 'error'].includes(phase)) {
+    if (!['frozen', 'asking'].includes(phase)) {
       view.draw({
         phase,
         age,
@@ -1633,8 +1591,8 @@ canvas.addEventListener('contextlost', (e) => {
 async function boot() {
   try {
     const status = fetch('/api/status', { signal: AbortSignal.timeout(2500) })
-      .then((r) => r.json())
-      .catch(() => ({ vision: false }))
+      .then(async (r) => !r.ok || (await r.json()).vision !== false)
+      .catch(() => true)
     await Promise.all([
       ready,
       document.fonts.load('400 26px Bangers'),
@@ -1653,8 +1611,7 @@ async function boot() {
       misses: failures,
       alternate,
     })
-    configured = (await status).vision
-    practice = !configured
+    configured = await status
     if (location.hash === '#daily') {
       history.replaceState(null, '', location.pathname + location.search)
       openDaily()

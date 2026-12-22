@@ -27,21 +27,16 @@ export const preview = (
 ${order.rules.map((id) => `<p><strong>${rules[id][0]}</strong> ${rules[id][1]}</p>`).join('')}
 ${(daily ? dailyWarning(order) : tease(order)) ? `<p class="quip">“${daily ? dailyWarning(order) : tease(order)}”</p>` : ''}</div>`
 
-export function briefing(
-  run: MidnightRun,
-  live: boolean,
-  relaxed: boolean,
-  record: (local: boolean) => number,
-) {
+export function briefing(run: MidnightRun, relaxed: boolean, record: number) {
   return `<section class="special">
     <div class="cover"><img src="/midnight.webp" alt="Ravi races a hungry hostel crowd and a dog through the monsoon."><h2>Midnight <span>Madness!</span></h2></div>
     <div class="briefing">
     <h3>${hearts(3)} How long can you last?</h3>
     <p>Three misses or cold rice cost a life. Five pickups in a row on clue one earn a life back. Watch out, Rahul learns your tricks.</p>
     ${preview(run.order)}
-    <small>${relaxed ? 'No timer' : 'Timed'} · Best deliveries · ${live ? 'AI ' + record(false) + ' / ' : ''}Local ${record(true)}</small>
-    ${btn('startRun', live ? 'Start with AI' : 'Start locally', 'Play', 'yellow')}
-    <div>${live ? btn('startLocal', 'Play locally', undefined, 'link') : ''}${btn('home', 'Back to gate', undefined, 'link')}</div>
+    <small>${relaxed ? 'No timer' : 'Timed'} · Best deliveries · ${record}</small>
+    ${btn('startRun', 'Start', 'Play', 'yellow')}
+    <div>${btn('home', 'Back to gate', 'ArrowLeft', 'link')}</div>
     </div></section>`
 }
 export function nightHUD(run: MidnightRun) {
@@ -110,7 +105,7 @@ export function nightTicket(
     </div>
     </div><div class="upNext">${over ? '<img src="/midnight.webp" alt="">' : preview(run.preview())}
     ${over ? btn('againRun', 'One more run', 'RotateCcw', 'yellow') : btn('continueRun', won ? 'Next pickup' : 'Try a new crowd', 'ArrowRight', 'yellow')}
-    ${btn('home', 'Back to gate', undefined, 'link')}</div></section>`
+    <div class="ticketLinks">${btn('home', 'Back to gate', 'ArrowLeft', 'link')}</div></div></section>`
 }
 
 export function nightSuggestions(scene: Scene, w: World) {

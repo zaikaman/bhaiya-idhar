@@ -16,9 +16,8 @@ p.setDefaultTimeout(6500)
 let attempts = 0
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))
-await p.route('**/api/status', (route) =>
-  route.fulfill({ json: { vision: true } }),
-)
+// A failed status check should still give the provider a chance.
+await p.route('**/api/status', (route) => route.abort())
 const photos = []
 await p.route('**/api/identify', async (route) => {
   const data = route.request().postDataJSON()
@@ -32,7 +31,7 @@ await p.route('**/api/identify', async (route) => {
   const reply = {
     requestId: data.requestId,
     mode: 'vision',
-    matches: data.allowedLabels,
+    matches: [],
   }
   const n = ++attempts
   if (n === 1) return route.fulfill({ status: 429 })
@@ -51,12 +50,17 @@ try {
   await p.fill('#clue', 'Pick A')
   await p.keyboard.press('Enter')
   assert.equal(attempts, 0)
+  await p.fill('#clue', 'I look hungry')
+  for (let i = 1; i <= 3; i++) {
+    await p.keyboard.press('Enter')
+    await p.waitForSelector('#notice:has-text("AI unavailable")')
+    assert.equal(attempts, i)
+    assert.equal(await p.inputValue('#clue'), 'I look hungry')
+    assert.equal(await p.locator('#local, #retryAI').count(), 0)
+  }
   await p.fill('#clue', 'Black T-shirt')
   await p.keyboard.press('Enter')
   await p.keyboard.press('Enter')
-  await p.waitForSelector('#retryAI')
-  assert.equal(attempts, 1)
-  for (let i = 0; i < 3; i++) await p.click('#retryAI')
   await p.focus('#fly')
   await p.keyboard.press('Space')
   assert.equal(await p.innerText('#swats'), '× 1')
@@ -67,6 +71,7 @@ try {
   assert.equal(new Set(photos).size, 1)
   await p.click('#resume')
   await p.waitForSelector('.verdict')
+  assert.match(await p.innerText('.verdict'), /AI vision · 0 matches/)
   await p.waitForSelector('#look')
   assert.equal(await count(), '●●○')
   await p.click('#look')
@@ -84,8 +89,8 @@ try {
   await p.keyboard.up('e')
   await p.fill('#clue', 'Both hands up')
   await p.click('#send')
-  await p.click('#local')
   await p.waitForSelector('#next')
+  assert.equal(attempts, 6)
   assert.match(await p.innerText('.ticket'), /Local practice/)
   assert.deepEqual(errors, [])
   console.log(

@@ -23,8 +23,8 @@ import { questions } from './caller'
 import { followups, type Call } from './rider'
 import { volatile } from './storage'
 
-const back = btn('home', 'Back to gate', undefined, 'link')
-export function gate(tools: string, unlocked: boolean, mode: string) {
+const back = btn('home', 'Back to gate', 'ArrowLeft', 'link')
+export function gate(tools: string, unlocked: boolean, live: boolean) {
   const p = profile(),
     d = active()
   const dailyStatus = !d
@@ -41,7 +41,7 @@ export function gate(tools: string, unlocked: boolean, mode: string) {
  <section class="start">${title}
  <div class="caller">Ravi is calling…</div>
  ${btn('answer', 'Answer call', 'Phone', 'yellow')}
- <div class="storyLine">4-night story <i></i> ${mode === 'AI vision' ? 'AI vision' : 'Local play'}</div>
+ <div class="storyLine">4-night story${live ? ' <i></i> AI vision' : ''}</div>
  </section>
  <footer class="editions">
  <button id="daily"><img src="/daily.webp" alt=""><span>Daily 10<small>${dailyStatus}</small></span></button>
@@ -49,9 +49,17 @@ export function gate(tools: string, unlocked: boolean, mode: string) {
  ${unlocked ? '<button id="midnight"><img src="/midnight.webp" alt=""><span>Midnight Madness<small>Endless</small></span></button>' : ''}
  </footer>`
 }
-export function locker(shop: boolean) {
+export type AlbumTab = 'badges' | 'ranks' | 'shop'
+export function locker(tab: AlbumTab) {
   const p = profile()
   const next = ranks.find(([n]) => p.best < n)
+  const prevGoal = [...ranks].reverse().find(([n]) => p.best >= n)?.[0] ?? 0
+  const pct = next
+    ? Math.max(
+        6,
+        Math.min(100, Math.round(((p.best - prevGoal) / (next[0] - prevGoal)) * 100)),
+      )
+    : 100
   const list = (kind: string) =>
     (Object.keys(items) as Item[])
       .filter((id) => items[id][1] === kind)
@@ -66,27 +74,31 @@ export function locker(shop: boolean) {
  <b>${name}</b><small>${on ? icon('Check') + ' Equipped' : owned ? 'Equip' : 'Buy · ' + cost + samosa}</small></button>`
       })
       .join('')
+  const body =
+    tab === 'shop'
+      ? `<p>Spend samosas to buy and equip. Your photos stay the same.</p>
+ <h3>Receipt designs</h3><div class="samples">${list('receipt')}</div><h3>Menu artwork</h3><div class="samples">${list('menu')}</div>`
+      : tab === 'ranks'
+        ? `<p>${next ? next[0] - p.best + ' more in one run for ' + next[1] + '.' : 'You’re on Ravi’s speed dial!'}</p>
+ <div class="rankList">${ranks
+   .map(([n, r]) => {
+     const reached = p.best >= n
+     const current = reached && rank(p.best) === r
+     return `<div class="rankRow${reached ? ' reached' : ''}${current ? ' isCurrent' : ''}"><b class="rankGoal">${n}</b><span class="rankName">${r}${current ? '<em class="rankNow">Now</em>' : ''}</span><span class="rankMark" aria-label="${reached ? 'Earned' : 'Locked'}">${reached ? icon('Check') : ''}</span></div>`
+   })
+   .join('')}</div>`
+        : `<div class="rankBar"><div class="rankBarText"><span>${next ? 'Next: <b>' + next[1] + '</b>' : '<b>Top rank reached!</b>'}</span><span>${next ? p.best + ' / ' + next[0] : p.best + ' delivered'}</span></div><div class="rankTrack" aria-hidden="true"><i style="width:${pct}%"></i></div></div>
+ <div class="honours">${(Object.keys(badges) as Badge[]).map((id) => `<div class="${p.badges.includes(id) ? 'earned' : ''}"><span aria-label="${p.badges.includes(id) ? 'Earned' : 'Locked'}">${icon(p.badges.includes(id) ? 'Check' : 'Lock')}</span><div><b>${badges[id][0]}</b><small>${badges[id][1]}</small></div></div>`).join('')}</div>`
   return `<section class="album"><div class="albumHead"><img src="/dance.webp" alt=""><div><h2>${rank(p.best)}</h2>
  Best run · ${p.best} delivered</div><b aria-label="${p.balance} samosas">${samosa} ${p.balance}</b></div>
- <nav>${btn('badges', 'Achievements', 'Trophy', shop ? '' : 'current')}${btn('shop', 'Shop', 'ShoppingBag', shop ? 'current' : '')}</nav>
- ${
-   shop
-     ? `<p>Spend samosas to buy and equip. Your photos stay the same.</p>
- <h3>Receipt designs</h3><div class="samples">${list('receipt')}</div><h3>Menu artwork</h3><div class="samples">${list('menu')}</div>`
-     : `<p>${next ? next[0] - p.best + ' more in one run for ' + next[1] + '.' : 'You’re on Ravi’s speed dial!'}</p>
- <div class="honours">${(Object.keys(badges) as Badge[]).map((id) => `<div class="${p.badges.includes(id) ? 'earned' : ''}"><span aria-label="${p.badges.includes(id) ? 'Earned' : 'Locked'}">${icon(p.badges.includes(id) ? 'Check' : 'Lock')}</span><div><b>${badges[id][0]}</b><small>${badges[id][1]}</small></div></div>`).join('')}</div>
- <details><summary>All reputation levels</summary>${ranks.map(([n, r]) => `<p>${n} · ${r} ${p.best >= n ? '✓' : ''}</p>`).join('')}</details>`
- }
+ <nav>${btn('badges', 'Achievements', 'Trophy', tab === 'badges' ? 'current' : '')}${btn('ranks', 'Ranks', 'Award', tab === 'ranks' ? 'current' : '')}${btn('shop', 'Shop', 'ShoppingBag', tab === 'shop' ? 'current' : '')}</nav>
+ ${body}
  <div role="status" id="purchase"></div>${volatile() ? '<p>Storage unavailable. Rewards last until reload.</p>' : ''}${back}</section>`
 }
 const clock = (relaxed: boolean) => (relaxed ? 'Untimed' : 'Timed')
-const start = (
-  id: string,
-  live: boolean,
-  label: string,
-) => `${btn(id + 'Start', label + (live ? ' with AI' : ' locally'), 'Play', 'yellow')}
- <div>${live ? btn(id + 'Local', 'Play locally', undefined, 'link') : ''}${back}</div>`
-export function dailyBrief(d: Daily, order: Order, live: boolean) {
+const start = (id: string, label: string) =>
+  `${btn(id + 'Start', label, 'Play', 'yellow')}<div>${back}</div>`
+export function dailyBrief(d: Daily, order: Order) {
   const resume = !!d.revision
   return `<section class="special"><div class="cover"><img src="/daily.webp" alt="Biscuit leaps for a flying samosa."><h2>Daily <span>10!</span></h2></div>
  <div class="briefing"><h3>${resume ? sum(d.scores) + '/30 samosas · ' + d.scores.length + ' done' : 'Ten pickups. One shot at 30.'}</h3>
@@ -94,7 +106,7 @@ export function dailyBrief(d: Daily, order: Order, live: boolean) {
  ${preview(order, true)}
  <small>${challenge(d.day)} · ${clock(d.relaxed)} · New at 00:00 UTC</small>
  <small>${volatile() ? 'Storage unavailable. Reloading loses progress.' : 'Saved in this browser from your first move.'}</small>
- ${start('daily', live && (!resume || !d.local), resume ? 'Resume' : 'Start')}</div></section>`
+ ${start('daily', resume ? 'Resume' : 'Start')}</div></section>`
 }
 export function dailyAside(d: Daily) {
   return `<aside class="stampBook"><h3>Order book</h3>${d.day}<div>${Array.from({ length: 10 }, (_, i) => `<b class="${d.scores[i] !== undefined ? 'filled' : ''}">${d.scores[i] === undefined ? i + 1 : d.scores[i] === 0 ? '×' : samosa.repeat(d.scores[i])}</b>`).join('')}</div></aside>`
@@ -135,8 +147,8 @@ export function dailyTicket(
  ${d.bestClue ? '<label><input type="checkbox" id="include"> Include my best clue</label>' : ''}
  <div>${typeof navigator.share === 'function' ? btn('share', 'Share', 'Share2') : ''}${btn('copy', 'Copy score', 'Copy')}</div><small id="copied" role="status"></small></div>`
  }
- ${!next ? btn('dailyPractice', replay ? 'Practice again' : 'Play for practice', 'RotateCcw', replay ? 'link' : 'yellow') + (d.day !== today() ? btn('daily', 'Today’s Daily', undefined, 'link') : '') : ''}
- ${back}</section>`
+ ${!next && !replay ? btn('dailyPractice', 'Play for practice', 'RotateCcw', 'yellow') : ''}
+ <div class="ticketLinks">${!next && replay ? btn('dailyPractice', 'Practice again', 'RotateCcw', 'link') : ''}${!next && d.day !== today() ? btn('daily', 'Today’s Daily', 'ArrowRight', 'link') : ''}${back}</div></section>`
 }
 
 export function riderBrief(live: boolean) {
@@ -146,15 +158,10 @@ export function riderBrief(live: boolean) {
  <div class="forecast"><b>Watch their hands!</b> Ask for a wave. On later calls, friends copy the move. Check the row before you deliver.</div>
  <small>Earn 3 samosas for a quick catch, 2 if you ask twice. No timer.</small>
  ${live ? '<small>AI receives a scene fact and your chosen question.</small>' : ''}
- ${start('rider', live, 'Start')}</div></section>`
+ ${start('rider', 'Start')}</div></section>`
 }
 
-export function riderScreen(
-  c: Call,
-  photo: string,
-  local: boolean,
-  scores: number[],
-) {
+export function riderScreen(c: Call, photo: string, scores: number[]) {
   const { labels, marks, pic, tags } = c.layout
   const message = c.conversation.at(-1)
   const done = c.delivered
@@ -192,14 +199,12 @@ export function riderScreen(
         ' was waiting ' +
         c.describe(c.target).row +
         '.'
-    : c.error
-      ? 'Call dropped. Your question is safe.'
-      : c.pending
-        ? 'Hello? Can you hear me?'
-        : latest
+    : c.pending
+      ? 'Hello? Can you hear me?'
+      : latest
   return `<section class="shift">
  <div class="shiftHead"><h2>Ravi’s shift <span>${c.number}/3</span></h2><b>${samosa}${sum(scores)}/9</b>
- <span>${local ? 'Local' : 'AI call'}</span>${btn('home', 'Back to gate', 'X', 'circle')}</div>
+ <span>${!c.pending && c.localReply ? 'Local' : 'AI call'}</span>${btn('home', 'Back to gate', 'X', 'circle')}</div>
  <div class="photoArea"><div class="lineup ${c.world.tall ? 'vertical' : ''}" style="--ratio:${pic.width / pic.height}"><img src="${photo}" alt="Hostel pickup lane">${buttons}</div></div>
  <div class="phoneCall">
  <div class="callerPanel" role="status"><b>${done ? outcome : c.personality}</b> ${line}</div>
@@ -208,7 +213,7 @@ export function riderScreen(
      ? `<p>${c.number === 3 ? sum(scores) + '/9 samosas · ' + scores.filter(Boolean).length + ' delivered' : c.number + ' copycat' + (c.number === 1 ? '' : 's') + ' on the next call!'}</p>
  ${btn('nextCall', c.number === 3 ? 'Another shift' : 'Next caller', 'Phone', 'yellow')}`
      : c.pending
-       ? `<div class="retryCall">${c.error ? btn('retryCall', 'Retry AI', 'RotateCcw') : ''}${btn('offline', 'Continue locally')}</div>`
+       ? ''
        : `${
            c.conversation.length > 2
              ? '<p class="earlier">' +

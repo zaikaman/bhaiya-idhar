@@ -29,7 +29,7 @@ button.midnight {
   font-size: 19px;
 }
 .receipt .ticket:has(.midnight) .link {
-  padding-inline: 6px;
+  padding-inline: 14px;
 }
 .briefing #shade {
   background: #071523df;
@@ -119,6 +119,9 @@ button.midnight {
 }
 .special small {
   font-size: 16px;
+}
+.special .briefing .link {
+  margin: 10px auto 6px;
 }
 .special .yellow {
   margin: 16px 0 6px;
@@ -258,7 +261,7 @@ button.midnight {
     padding-inline: 5%;
   }
   .special .link {
-    padding: 6px 10px;
+    padding: 6px 12px;
   }
   .quiet {
     font-size: 17px;
@@ -321,8 +324,10 @@ button.midnight {
     font-size: 14px;
   }
   .special .link {
-    padding: 5px;
+    padding: 5px 12px;
+    min-height: 40px;
     font-size: 15px;
+    margin-top: 6px;
   }
   .nightHUD .mix {
     position: static;
@@ -388,7 +393,7 @@ button.midnight {
     margin-block: 11px;
   }
   .special .link {
-    padding: 4px 7px;
+    padding: 5px 10px;
     font-size: 15px;
   }
   .special .yellow {

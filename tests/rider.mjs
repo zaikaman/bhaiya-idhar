@@ -16,7 +16,9 @@ try {
     })
     p.setDefaultTimeout(12000)
     p.on('pageerror', (e) => errors.push(e.message))
-    await p.route('**/api/status', (r) => r.fulfill({ json: { vision: true } }))
+    await p.route('**/api/status', (r) =>
+      r.fulfill({ json: { vision: !phone } }),
+    )
     await p.route('**/api/identify', (r) => {
       errors.push('Wrong endpoint')
       return r.abort()
@@ -42,7 +44,7 @@ try {
         })
       }
       if (asked.length === 4) {
-        assert.deepEqual(packet, asked[2])
+        assert.equal(packet.question, 'hello')
         await new Promise((resolve) => setTimeout(resolve, 9900))
         return r.abort().catch(() => {})
       }
@@ -57,20 +59,36 @@ try {
     const click = (id) => (phone ? p.tap('#' + id) : p.click('#' + id))
     await p.goto(url)
     await click('ravi')
-    await click(phone ? 'riderLocal' : 'riderStart')
+    assert.equal(await p.locator('#riderLocal').count(), 0)
+    if (!phone) {
+      await p.keyboard.press('Escape')
+      await p.waitForSelector('#ravi:focus')
+      await p.keyboard.press('Enter')
+      await p.waitForSelector('#riderStart:focus')
+    }
+    await click('riderStart')
     for (let i = 1; i <= 3; i++) {
+      if (!phone && i === 2) {
+        await p.waitForSelector('.callerPanel:has-text("Hello?")')
+        assert.equal(await p.locator('#offline, #retryCall').count(), 0)
+      }
+      await p.waitForSelector('#ask-row:enabled')
+      assert.match(
+        await p.innerText('.shiftHead'),
+        phone || i === 2 ? /Local/ : /AI call/,
+      )
       assert.equal(await p.locator('.person').count(), 12)
       await click('ask-row')
       await p.waitForSelector('#ask-row:disabled')
       const row = (await p.innerText('.callerPanel')).match(/in the \w+ row/)[0]
       if (!phone && i === 1) {
         await click('ask-wave')
-        await click('retryCall')
-        await p.waitForSelector('#retryCall')
+        await p.waitForSelector('#deliver')
+        assert.match(await p.innerText('.shiftHead'), /Local/)
         assert.doesNotMatch(await p.innerText('.callerPanel'), /student A/)
-        await click('offline')
         assert.match(await p.innerText('.callerPanel'), /waving/)
       } else await click('ask-place')
+      await p.waitForSelector('#deliver')
       assert.equal(await p.locator('.askGrid').count(), 0)
       const detail =
         !phone && i === 1
@@ -94,7 +112,7 @@ try {
       if (phone) assert.match(await p.innerText('.callerPanel'), /Handoff/)
       if (i !== 3) await click('nextCall')
     }
-    assert.equal(asked.length, phone ? 0 : 4)
+    assert.equal(asked.length, phone ? 0 : 9)
     await click('home')
     if (phone)
       assert.equal(
@@ -107,7 +125,7 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'Ravi touch and keyboard shifts, restricted facts, contradictory replies, timeout, retry and fallback passed',
+    'Ravi touch and keyboard shifts, restricted facts, contradictory replies, timeout and automatic fallback passed',
   )
 } finally {
   await b.close()
