@@ -17,6 +17,7 @@ const save=(key:string,v:string)=>{try{localStorage.setItem('bhaiya:'+key,v)}cat
 let muted=get('mute')==='true',toggle=get('toggle')==='true',relaxed=get('relax')==='true',reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 let phase:Phase='title',configured=false,practice=false,solo=false,age=0,paused=false,marker=0
 let failures=0,sent=0,scores:number[]=[],bestClue='',bestValue=0,best=0,last='',draft='',tip='',result='',labels:string[]=[],shot:Shot
+let beat=-1,lastNoise=-1
 let request:AbortController|undefined,queued:(()=>void)|undefined
 let w=create(0,innerWidth<innerHeight*.92),view:ReturnType<typeof makeWorld>
 const keys=new Set<string>(),holds=new Map<number,Pose>()
@@ -74,7 +75,7 @@ function render(){
  <section class="composer">
  <div class="note">${mode()} · Describe the person, not the letter.</div>
  <div id="notice" role="status"></div>
- ${phase==='asking'?'<h2>Ravi is looking…</h2>':phase==='error'?'<p>AI unavailable. Your shot and heat are safe.</p><div class="row">'+btn('retake','Retake')+btn('local','Continue locally')+btn('retryAI','Retry AI','RotateCcw','yellow')+'</div>':
+ ${phase==='asking'?'<h2>Ravi is looking…</h2><p id="wait">Heat paused. No charge for waiting.</p>':phase==='error'?'<p>AI unavailable. Your shot and heat are safe.</p><div class="row">'+btn('retake','Retake')+btn('local','Continue locally')+btn('retryAI','Retry AI','RotateCcw','yellow')+'</div>':
  '<div class="quick">'+suggestions().map((s,i)=>btn('suggest'+i,s)).join('')+'</div><form>'+btn('retake','Retake','RotateCcw')+'<input id="clue" autocomplete="off" aria-label="Your clue" maxlength="120" placeholder="I’m the one…" enterkeyhint="send"><button class="yellow" id="send">'+icon('Send')+'<span>Send clue</span></button></form>'}
  <small>${practice?'Local matching on this device.':'Your clue and game image go to an external AI service. Leave out personal details.'}</small></section>`
  }else{
@@ -109,7 +110,7 @@ function round(n:number,intro=false){
 }
 function begin(copy=false,intro=false){
  solo=copy;practice=copy||!configured;scores=[];sent=0;bestClue='';bestValue=0
- sound(!muted);notes([660,880,0,660,880])
+ sound(!muted);notes([660,880,0,660,880]);notes([93,75,82,65,74,55],.136,'triangle',.51)
  if(copy)round(1)
  else round(0,intro)
 }
@@ -119,8 +120,8 @@ function home(){
 function freeze(){
  if(phase!=='street')return
  w.started=true
- view.draw()
- try{shot=view.capture()}catch{tip='Ravi can’t see you behind that crowd. Step into the open.';marker=w.time+2;return}
+ view.draw({phase,age,labels,shot,reduced})
+ try{shot=view.capture()}catch(e){tip=e instanceof Error&&e.message==='overlap'?'Two people overlap. Move a step, then try again.':'Ravi can’t see you behind that crowd. Step into the open.';marker=w.time+2;return}
  notes([131,64],.045,'square');draft='';change('frozen')
 }
 function resolve(matches:string[]){
@@ -146,8 +147,8 @@ async function submit(forceLocal=false){
  }
  change('asking')
  const controller=request=new AbortController()
- const requestId=crypto.randomUUID(),allowedLabels=shot.people.map(p=>p.label).sort()
- const timer=setTimeout(()=>controller.abort(),9000)
+ const requestId=Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),allowedLabels=shot.people.map(p=>p.label).sort()
+ const timer=setTimeout(()=>controller.abort(),26000)
  let done=()=>change('error')
  try{
  const r=await fetch('/api/identify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clue:draft,sceneDataUrl:shot.image,requestId,allowedLabels}),signal:controller.signal})
@@ -225,6 +226,7 @@ document.addEventListener('click',async e=>{
  case 'find':marker=w.time+2;break
  case 'look':freeze();break
  case 'retake':change('street');break
+ case 'switch':request?.abort();request=undefined;change('error');break
  case 'local':submit(true);break
  case 'retryAI':submit();break
  case 'describe':$('notice').textContent=describe();break
@@ -292,10 +294,20 @@ function updateHUD(){
  $('you').style.cssText='left:'+p.x+'px;top:'+p.y+'px;opacity:'+(phase==='street'&&(!w.started||marker===99&&!w.me.walk||marker>w.time&&marker!==99)?1:0)
  if(marker===99&&w.me.walk)marker=w.time+.6
  if(phase!=='street')return
+ if(w.night===3&&beat!==Math.floor(w.time*6)){
+ beat=Math.floor(w.time*6)
+ if(w.time%8<3||w.time%8>7.4)notes(beat%3?[179,96]:[86,58],.082,'triangle',.68)
+ }
+ const noise=Math.floor(w.time*2)
+ if(w.started&&lastNoise!==noise){lastNoise=noise
+ if(noise%18===15)notes([835,937,1052,1070],.12,'sine',.045)
+ if(noise%7===2)notes([1760,0,1890],.073,'sine',.033)
+ }
  const all=w.people.every(a=>a.pose==='wave')
  let hint=w.night===0?'Come into the light. Tell me what’s next to you.':w.night===1?all?'Sir, is this a flash mob?':w.others.every(a=>a.pose==='wave')?'Quick! Look now!':w.time>4?'What happens if you stop?':'I can see you. All twelve of you.':w.night===2?(w.time%8<4?'Bro, just one bite.':'We ordered, right?'):parade(w)!==99?'Baraat crossing → Wedding party on the move.':'Clear lane! Now’s your chance.'
  if(tip&&marker>w.time)hint=tip
  else tip=''
+ if(w.night===3&&w.time%8>7.36)hint='Dhol incoming! →'
  if(!w.started&&w.night===0)hint='Move with WASD, arrows or a tap.'
  if(hint!==prevHint||!$('hint').innerHTML){$('hint').innerHTML=message(tip?'':w.night===2?'Friend':'Ravi',hint);prevHint=hint}
  for(const k of ['dance','up','wave'])$(k).setAttribute('aria-pressed',String(pose()===k))
@@ -305,9 +317,14 @@ function run(now:number){
  const dt=Math.min(.15,(now-then)/1000);then=now
  if(!paused){
  age+=dt
- if(phase==='intro'){
+ if(phase==='asking'&&age>8&&$('wait')){
+ $('wait').outerHTML='<div class="row">Still counting black shirts… '+btn('switch','Stop waiting')+'</div>'
+ }else if(phase==='intro'){
  const line=age<1.4?message('Ravi','Sir, where are you?'):age<2.8?message('You','Bhaiya, black T-shirt.'):message('Ravi','Sir… engineering college hai.','Sir… this is an engineering college.')
  if($('joke').innerHTML!==line)$('joke').innerHTML=line
+ if(age>2.8&&!$('count')){
+ $('joke').insertAdjacentHTML('beforebegin','<div id="count">47 black T-shirts. One biryani.</div>')
+ }
  if(age>5.8)change('street')
  }else if(phase==='street'){
  acc+=dt
@@ -317,9 +334,12 @@ function run(now:number){
  acc-=tick
  if(!w.left){change('lost');break}
  }
+ }else if(phase==='reveal'&&w.night===3&&labels.length===1&&labels[0]===shot.answer&&age>2.7&&age<4.3){
+ const box=document.querySelector('.verdict')!
+ if(!box.querySelector('#rahul')){box.innerHTML='<div id="rahul">'+message('Rahul','Bro, just one bite?')+'</div>';notes([320,220,119],.19,'triangle')}
  }else if(phase==='reveal'&&age>(w.night===3&&labels[0]===shot.answer&&labels.length===1?4.3:2.65))after()
  if(!['frozen','asking','error'].includes(phase)){
- view.draw()
+ view.draw({phase,age,labels,shot,reduced})
  if($('seconds'))updateHUD()
  }
  }
@@ -335,10 +355,9 @@ async function boot(){
  try{
  const status=fetch('/api/status',{signal:AbortSignal.timeout(2500)}).then(r=>r.json()).catch(()=>({vision:false}))
  await document.fonts.load('24px "Lilita One"')
- view=makeWorld(canvas,w);view.draw()
+ view=makeWorld(canvas,w);view.draw({phase,age,labels,shot,reduced})
  configured=(await status).vision;practice=!configured
  render();requestAnimationFrame(run)
  }catch(e){console.error(e);recovery()}
 }
 boot()
-

@@ -159,3 +159,6 @@ body:not(.street) #preview{display:none}
  .dock button svg{display:none}.utility button svg{display:block}.dock{gap:4px}
 }
 [hidden],#preview video[hidden]{display:none!important}
+#count{position:absolute;top:6%;left:50%;transform:translateX(-50%) rotate(-3deg);color:var(--gold);font:400 clamp(19px,4vw,59px) var(--display);white-space:nowrap;-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill;text-shadow:0 .08em var(--ink)}
+#wait{margin:5px}
+@media(max-height:520px) and (orientation:landscape){.photo{height:100%}.composer h2{font-size:22px}}

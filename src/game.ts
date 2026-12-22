@@ -20,9 +20,10 @@ export type Prop=ReturnType<typeof plan>['props'][number]
 export const gap=(p:Point,l:Prop)=>Math.hypot(Math.max(0,Math.abs(p.x-l.x)-l.w),Math.max(0,Math.abs(p.z-l.z)-l.d))
 export function create(night=1,tall=false,rng=Math.random){
  const {X,Z,props}=plan(tall)
- const slots=tall?[[-2.95,-4.5],[-.25,-4.3],[2.7,-4.25],[-2.55,-1.6],[.3,-1.35],[3.1,-1.3],[-3,1.4],[-.35,1.65],[2.55,1.4],[-1.9,4.5],[.1,4.8],[1.95,4.45]]:
+ const slots=tall?[[-2.95,-4.5],[-.25,-4.3],[2.7,-4.25],[-2.55,-1.6],[.3,-1.35],[3.1,-1.3],[-3,1.34],[-.35,1.65],[2.55,1.4],[-1.38,4.5],[.35,4.8],[2.07,4.45]]:
  [[-5.35,-2.7],[-2.65,-2.55],[.1,-2.5],[2.85,-2.55],[5.45,-2.6],[-4.3,.05],[-1.55,.15],[1.4,.05],[4.2,.1],[-2.7,2.8],[0,2.9],[2.7,2.65]]
- if(night===0){slots[3]=[4.12,-2.9];slots[4]=[6.22,-2.65];if(tall){slots[3]=[-2.6,-1.6];slots[4]=[1.14,-2.95]}}
+ if(tall){slots[9]=[-1.32,3.12];slots[7]=[-.46,.98];slots[6]=[-3.27,.99]}
+ if(night===0){slots[3]=[4.12,-2.9];slots[4]=[6.22,-2.65];if(tall){slots[3]=[-2.6,-1.6];slots[4]=[1.14,-3.98];slots[1]=[-.68,-4.21]}}
  const people:Student[]=shuffle(slots,rng).map(([x,z])=>({x,z,pose:'idle',walk:0,changes:[],until:0,delay:0}))
  const me=people.find(p=>Math.abs(p.x)<2&&Math.abs(p.z)<2)!
  const others=people.filter(p=>p!==me).sort((a,b)=>distance(me,a)-distance(me,b))
@@ -96,4 +97,3 @@ export function step(w:World,x:number,z:number,pose:Pose,relaxed=false){
 }
 export const parade=(w:World)=>w.night===3&&w.time%8<3?(w.time%8/3-.5)*(2*w.X+8):99
 export const penalty=(count:number)=>count===0?2:count===1?5:3
-

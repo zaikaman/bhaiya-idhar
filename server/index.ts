@@ -26,7 +26,7 @@ app.post('/api/identify',(req,res,next)=>{
  try{
  try{await validate(req.body)}catch{return res.sendStatus(400)}
  total++
- const matches=await identify(req.body,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]))
+ const matches=await identify(req.body,AbortSignal.any([controller.signal,AbortSignal.timeout(24000)]))
  res.json({requestId:req.body.requestId,mode:'vision',matches})
  }catch{res.status(502).json({error:'vision_unavailable'})}finally{busy--}
 })
@@ -38,5 +38,3 @@ if(process.argv.includes('--dev')){
 }else app.use(express.static('dist'))
 const port=Number(process.env.PORT||3000)
 app.listen(port,process.argv.includes('--dev')?'127.0.0.1':'0.0.0.0',()=>console.log('Bhaiya, Idhar! http://127.0.0.1:'+port))
-
-

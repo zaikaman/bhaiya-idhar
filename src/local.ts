@@ -1,5 +1,5 @@
 import {gap,type Pose,type Prop,type Point} from './game'
-export type Subject=Point & {pose:Pose,label:string}
+export type Subject=Point & {pose:Pose,label:string,index?:number}
 export function local(clue:string,people:Subject[],props:Prop[]){
  const s=clue.toLowerCase().replace(/['’]/g,'')
  const checks:((p:Subject)=>boolean)[]=[]

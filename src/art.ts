@@ -57,18 +57,18 @@ export function person(parent:Node,id:number,shirt=0x161726,rider=false){
  cyl(body,shirt,0,.48,0,.3,.075)
  round(head,skin,0,0,0,.65,.59,.58)
  ball(head,skin,0,-.07,.31,.105,.103,.10)
- round(head,hair,0,.236,-.035,.713,.29,.64)
- round(head,hair,0,.07,-.21,.69,.44,.29)
+ if(!rider)round(head,hair,0,.236,-.035,.713,.29,.64)
+ if(!rider)round(head,hair,0,.07,-.21,.69,.44,.29)
  if(!rider){
  for(let i=-1;i<=1;i++)ball(head,hair,i*.204,.29+Math.sin(i+id)*.044,.106,.36,.26+(id%3)*.065,.42).rotation.z=.3
  if(id%3===2)ball(head,hair,.14,.44,-.14,.39)
  if(id%3===0)round(head,hair,-.1,.22,.26,.55,.16,.15).rotation.z=.22
  }else{
- ball(head,red,0,.175,-.09,.94,.88,.9)
+ ball(head,red,0,.238,-.147,.958,.812,.87)
  round(head,red,0,.24,.21,.96,.15,.6)
  round(head,ink,0,.168,.23,.96,.059,.6)
  round(head,cream,0,.284,.386,.9,.041,.22)
- ball(head,0xff9271,-.19,.49,.154,.23,.055,.105).rotation.z=.4
+ ball(head,0xff9271,-.19,.526,.148,.23,.069,.103).rotation.z=.4
  round(head,ink,0,-.135,.296,.33,.07,.046)
  for(const i of [-1,1])round(head,ink,i*.068,-.145,.325,.16,.053,.04).rotation.z=-i*.24
  round(body,gold,0,.265,.18,.035,.46,.034)
@@ -82,7 +82,7 @@ export function person(parent:Node,id:number,shirt=0x161726,rider=false){
  }
  ball(head,ink,s*.137,0,.29,.058,.095,.037)
  glow(head,0xfff7ea,s*.137-.008,.023,.31,.019)
- round(head,hair,s*.14,.096,.296,.12,.033,.032).rotation.z=s*(rider?.25:Math.sin(id)*.13)
+ round(head,hair,s*.14,.096,.296,.12,.033,.032).rotation.z=s*(rider?-.24:Math.sin(id)*.13)
  if(id%4===1&&!rider)ring(head,ink,s*.14,.006,.31,.246,.232,.108)
  const leg=group(hip,s*.127,0,0),knee=group(leg,0,-.19,0)
  round(leg,pants,0,-.088,0,.19,.27,.2)
@@ -101,7 +101,7 @@ export function person(parent:Node,id:number,shirt=0x161726,rider=false){
  })
  if(id%4===1&&!rider)box(head,ink,0,.02,.319,.08,.025,.02)
  else if(!rider&&id%4===2)round(head,hair,0,-.205,.155,.604,.20,.31)
- round(head,rider?cream:0x722f2b,0,-.179,.302,.115,.032,.017)
+ round(head,rider?cream:0x722f2b,0,-.191,.302,.127,.037,.021)
  function act(pose:Pose,t:number,walk=0,lower=0){
  const f=t*5+id,dance=pose==='dance',bounce=Math.sin(f*.54)
  hip.position.y=.46+(walk?.037*Math.abs(Math.sin(walk)):dance?.044*Math.sin(t*13):.012*bounce)
@@ -114,11 +114,10 @@ export function person(parent:Node,id:number,shirt=0x161726,rider=false){
  arm.rotation.x=walk?-s*.38*Math.sin(walk):0
  const wave=pose==='wave'&&s===1
  const amount=lower?Math.min(1,lower/.12):1
- arm.rotation.z=s*(.23+(dance?1.27:pose==='up'?2.21:wave?1.79:0)*amount)
- elbow.rotation.z=s*(wave?(1.12+.42*Math.sin(f*2))*amount:pose==='up'?.24:dance?.14:0)
+ arm.rotation.z=s*(.23+(dance?1.27:pose==='up'?2.17:wave?1.79:0)*amount)
+ elbow.rotation.z=s*(wave?(1.04+.37*Math.sin(f*2))*amount:pose==='up'?.24:dance?.14:0)
  elbow.rotation.x=-.14
  }}
  act('idle',0)
  return {root,body,head,limbs,hip,act}
 }
-
