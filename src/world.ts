@@ -12,8 +12,8 @@ import {
   student,
   type Pen,
 } from './ink'
+import { makeTitle } from './title'
 import {
-  splash,
   stock,
   road,
   sheet,
@@ -397,6 +397,7 @@ function crowd(
 export function makeWorld(canvas: HTMLCanvasElement, w: World) {
   const c = canvas.getContext('2d', { alpha: false })!
   let f = frame(w, innerWidth, innerHeight),
+    title: ReturnType<typeof makeTitle> | undefined,
     back: Pen | undefined,
     last = '',
     scale = 1,
@@ -416,12 +417,9 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
       f = frame(w, W, H)
       back = undefined
       last = id
-      if (s.phase === 'title') {
-        splash(c, W, H)
-        return
-      }
+      title = s.phase === 'title' ? makeTitle(c, W, H) : undefined
     }
-    if (s.phase === 'title') return
+    if (title) return title(s.age, s.reduced)
     if (!back) {
       back = sheet(canvas.width, canvas.height)
       back.scale(scale, scale)

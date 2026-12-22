@@ -596,5 +596,17 @@ label.option {
       max-width: 100%;
       padding: 5px 0;
     }
+    @media (max-height: 355px) and (min-width: 560px) {
+      .playMenu:not(:has(#home)) .brief {
+        float: left;
+        width: 70%;
+        margin: 0 2%;
+        font-size: 13px;
+        text-align: left;
+      }
+      .playMenu:not(:has(#home)) .menuActions {
+        padding: 4px 0;
+      }
+    }
   }
 }

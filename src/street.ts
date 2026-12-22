@@ -36,31 +36,6 @@ export function stock() {
     for (let x = y % 8; x < 317; x += 8) c.fillRect(x, y, 1.8, 1.8)
   return c.canvas
 }
-export function splash(c: Pen, w: number, h: number) {
-  const aspect = w / h
-  if (aspect >= 1.32) {
-    c.drawImage(cover, 0, 0, w, h)
-  } else {
-    c.fillStyle = '#ffb31b'
-    c.fillRect(0, 0, w, h)
-    // Recompose the cover into two comic panels on a narrow display.
-    const a = Math.min(h * 0.365, w * 0.85),
-      b = h * 0.73 - a
-    const cw = Math.min(w - 58, a * 1.14),
-      l = (w - cw - 54) / 2
-    for (let x = 0; x < w; x += 210)
-      for (let y = 0; y < h; y += 210)
-        c.drawImage(cover, 0, 605, 214, 214, x, y, 210, 210)
-    c.drawImage(cover, 0, 0, 616, 584, l, 0, cw, a)
-    c.save()
-    c.translate(0, a)
-    c.rotate(-0.03)
-    c.fillStyle = ink
-    c.fillRect(-12, -4, w + 40, b + 10)
-    c.drawImage(cover, 583, 80, 1089, 849, -6, 0, w + 24, b)
-    c.restore()
-  }
-}
 export function road(
   c: Pen,
   W: number,

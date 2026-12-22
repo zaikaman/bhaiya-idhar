@@ -526,7 +526,7 @@ function pause(camera = false) {
      <section class="options"><h3>Settings</h3>
      ${voice.available ? option('hindi', 'Spoken Hindi', 'For microphone clues', hindi) : ''}
      ${option('toggle', 'Toggle poses', 'Tap instead of holding', toggle)}
-     ${option('reduce', 'Reduced motion', 'Limit camera moves', reduced)}
+     ${option('reduce', 'Reduced motion', title ? 'Pause title motion' : 'Limit camera moves', reduced)}
      ${option('relax', 'No timer', title ? 'Play at your own pace' : 'Change at the gate', relaxed, !title)}
      </section></div>
      <p class="brief">${title ? 'Stand out, freeze the scene, then tell Ravi how to find you. You get three clues each night. Fewer clues earn more samosas. Keep personal details out.' : describe()}</p>
