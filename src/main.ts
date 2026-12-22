@@ -339,7 +339,7 @@ function home() {
 function freeze() {
   if (phase !== 'street') return
   w.started = true
-  view.draw({ phase, age, labels, shot, reduced })
+  view.draw({ phase, age, labels, shot, reduced, misses: failures })
   try {
     shot = view.capture()
   } catch (e) {
@@ -883,7 +883,7 @@ function run(now: number) {
     )
       after()
     if (!['frozen', 'asking', 'error'].includes(phase)) {
-      view.draw({ phase, age, labels, shot, reduced })
+      view.draw({ phase, age, labels, shot, reduced, misses: failures })
       if ($('seconds')) updateHUD()
     }
   }
@@ -924,7 +924,7 @@ async function boot() {
       .catch(() => ({ vision: false }))
     await document.fonts.load('24px "Lilita One"')
     view = makeWorld(canvas, w)
-    view.draw({ phase, age, labels, shot, reduced })
+    view.draw({ phase, age, labels, shot, reduced, misses: failures })
     configured = (await status).vision
     practice = !configured
     render()

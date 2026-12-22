@@ -1,5 +1,20 @@
+import { lens } from './lens'
 import * as T from 'three'
-import { group, box, shape, batch, person, gold, red, cream } from './art'
+import {
+  group,
+  box,
+  shape,
+  batch,
+  person,
+  gold,
+  red,
+  cream,
+  metal,
+  ball,
+  cyl,
+  ring,
+  soft,
+} from './art'
 import { build } from './set'
 import { shuffle, clamp, parade, type World, type Point } from './game'
 import type { Subject } from './local'
@@ -8,6 +23,7 @@ export type State = {
   age: number
   shot?: Shot
   labels: string[]
+  misses?: number
   reduced: boolean
 }
 export type Shot = { people: Subject[]; answer: string; image: string }
@@ -18,6 +34,7 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     alpha: false,
     powerPreference: 'high-performance',
   })
+  const optics = lens(renderer)
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 100)
   const close = new T.PerspectiveCamera(37, 1, 0.08, 55)
@@ -25,12 +42,14 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     cast = group(new T.Group())
   scene.background = new T.Color(0x15233e)
   scene.fog = new T.FogExp2(0x1f355b, 0.043)
-  const hemi = new T.HemisphereLight(0xfff9ff, 0x98abe6, 1.45),
-    key = new T.DirectionalLight(0xffdcab, 2),
-    rim = new T.DirectionalLight(0x8fccff, 3.2)
-  key.position.set(-6, 9, 5)
-  rim.position.set(1, 5, -6)
-  scene.add(hemi, key, rim)
+  const hemi = new T.HemisphereLight(0xc2dfff, 0xa48ac9, 0.93),
+    key = new T.DirectionalLight(0xffca8d, 2.44),
+    rim = new T.DirectionalLight(0x7eafff, 3.64)
+  key.position.set(-7, 7, 5)
+  rim.position.set(4, 3, -8)
+  const streetLamp = new T.PointLight(0xffab56, 0, 5)
+  const edgeLight = new T.PointLight(0x83d4ff, 0, 4)
+  scene.add(hemi, key, rim, streetLamp, edgeLight)
   const set = build(scene, stage, cast, w),
     { ravi, rider, phone, bag, band } = set
   const aroma = Array.from({ length: 6 }, () =>
@@ -49,6 +68,18 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     ),
   )
   const students = w.people.map((_, i) => person(cast, i))
+  // One opportunist has brought his own steel thali to the pickup lane.
+  const tray = group(cast)
+  cyl(tray, metal, 0, 0, 0, 0.492, 0.042)
+  ring(tray, cream, 0, 0.024, 0, 0.523, 0.523, 0.222).rotation.x = 1.571
+  const spoon = group(tray, -0.05, 0.046, 0.042)
+  spoon.rotation.z = 0.99
+  cyl(spoon, 0x798990, 0, 0, 0, 0.038, 0.31)
+  ball(spoon, cream, 0, 0.169, 0, 0.118, 0.164, 0.053)
+  const pagdi = group(cast)
+  soft(pagdi, 0xf13157, 0, 0.266, 0, 0.826, 0.266, 0.768)
+  ball(pagdi, gold, 0, 0.34, 0.265, 0.183, 0.21, 0.171)
+  ball(pagdi, cream, 0.064, 0.51, 0.212, 0.123, 0.412, 0.063).rotation.z = -0.31
   const circles = w.people.map(() =>
     shape(cast, 4, 0xffcf33, 0, 0, 0, 1.45, 1.45, 0.42, 1),
   )
@@ -132,13 +163,16 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
       crowd.update()
     }
     frame(camera, width / height, false, wide)
-    const t = reduced ? 0 : title ? age : w.time
-    set.animate(!w.started && !reduced ? age : t)
+    const t = reduced ? 0 : title || !w.started ? age : w.time
+    set.animate(t)
     const escaping = phase === 'walkoff' && w.left > 0
     const getaway = escaping ? (reduced ? 0.77 : Math.min(1, age / 1.58)) : 0
     const reveal = phase === 'reveal',
       found = reveal && labels.length === 1,
       win = found && labels[0] === shot?.answer
+    const reactionShot = reveal && !found && age > 0.94
+    const removeHelmet = reactionShot && labels.length === 12
+    const take = reduced ? 1 : clamp((age - 1.23) / 1.05, 0, 1)
     const handoff = found ? clamp((age - 0.3) / 1.27, 0, 1) : 0
     const target = found
       ? shot!.people.find((p) => p.label === labels[0])!
@@ -168,6 +202,7 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     })
     const rx = w.tall ? 1.35 : 4.36,
       rz = w.Z + 2.97
+    tray.position.y = pagdi.position.y = -10
     w.people.forEach((p, i) => {
       const actor = students[i],
         chosen =
@@ -191,10 +226,47 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
         actor.body.rotation.z = w.me.x > 0 ? 0.39 : -0.39
         actor.limbs[w.me.x > 0 ? 0 : 1].arm.rotation.z = w.me.x > 0 ? -1.3 : 1.3
       }
+      if (
+        w.night === 2 &&
+        p === w.others[0] &&
+        p.changes[0]?.pose === 'dance' &&
+        p.pose === 'idle'
+      ) {
+        const stretch = reduced
+          ? 0.68
+          : Math.sin(Math.PI * clamp((p.changes[0].at - w.time) / 0.7, 0, 1))
+        actor.body.rotation.z -= stretch * 0.38
+        for (const l of actor.limbs) l.elbow.rotation.x = -0.25 - stretch * 1.57
+        actor.face(t, 0.85, 0, Math.sign(w.me.x - p.x))
+      }
+      if (w.night === 3 && p === w.others[3] && p.pose === 'dance') {
+        actor.head.getWorldPosition(pagdi.position)
+        pagdi.rotation.copy(actor.head.rotation)
+        pagdi.rotation.z = actor.body.rotation.z
+        actor.face(t, 1, 0, 0, 0.72)
+      }
+      if (p === w.others[5] && p.pose === 'wave') {
+        const left = actor.limbs[0]
+        left.elbow.rotation.x = -1.37
+        left.hand.getWorldPosition(tray.position)
+        tray.position.y += 0.091
+        tray.rotation.y = t * 0.12
+      }
       if (escaping && p === w.others[0]) {
         actor.root.position.set(rx - getaway * (rx + w.X + 1), 0, w.Z + 1.62)
         actor.root.rotation.y = -1.24
-        actor.act('idle', t, age * 19)
+        actor.act('idle', t, reduced ? 0 : age * 22)
+        actor.head.rotation.y = 1.17
+        actor.head.rotation.x = -0.27
+        actor.face(t, 0.87, 0, 1, 0.7)
+        actor.limbs[1].arm.rotation.x = -1.6
+        if (!reduced) {
+          camera.zoom = 1.47
+          camera.position.z += w.Z + 1.18
+          camera.position.x = actor.root.position.x * 0.65
+          camera.updateProjectionMatrix()
+          camera.updateMatrixWorld()
+        }
       }
       if (chosen && handoff > 0.75) actor.limbs[0].arm.rotation.x = -1.6
       const circle = circles[i]
@@ -211,7 +283,7 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     rider.bike.scale.setScalar(title ? 1 : 0.87)
     const riding = title || !found
     const side = target.x > 0 ? -1 : 1
-    ravi.root.scale.setScalar(title ? 1.18 : 1)
+    ravi.root.scale.setScalar(title ? 1.15 : 1)
     ravi.root.position.set(
       (pos + start + 0.11) * (1 - handoff) + (target.x + side * 0.94) * handoff,
       title ? 0.335 : riding ? 0.28 : 0,
@@ -229,9 +301,25 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
       }
     }
     const [a, b] = ravi.limbs
+    ravi.helmet.position.set(0, 0, 0)
+    ravi.helmet.rotation.set(0, 0, 0)
+    const sigh = clamp((state.misses || 0) / 3, 0, 1)
+    ravi.face(t, 0, sigh * 0.45, 0)
+    if (title) {
+      const double =
+        intro && age > 1.72 && !reduced ? Math.sin((age - 1.72) * 8) * 0.38 : 0
+      ravi.face(
+        t,
+        intro && age > 1.8 ? 0.83 : 0.18,
+        0,
+        double * 3,
+        intro && age < 1.31 && !reduced ? Math.abs(Math.sin(t * 13)) * 1.24 : 0,
+      )
+      ravi.body.rotation.y = double
+    } else ravi.body.rotation.y = 0
     if (title) {
       ravi.head.rotation.x = 0.06 + 0.041 * Math.sin(t * 2)
-      ravi.head.rotation.y = -0.22
+      ravi.head.rotation.y = -0.147 + ravi.body.rotation.y
       ravi.head.rotation.z = 0.092 + 0.044 * Math.cos(t * 2)
       a.arm.rotation.set(-0.23, 0, -1.39)
       a.elbow.rotation.set(-0.24, 0, -1.82)
@@ -247,6 +335,36 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
       } else if (!found)
         b.arm.rotation.z = 1.27 + Math.sin((reduced ? 0 : age) * 8) * 0.8
     }
+    if (reactionShot) {
+      ravi.root.rotation.y = 0.032
+      const s = reduced
+        ? 0
+        : Math.sin((age - 0.94) * 9.1) * Math.max(0, 1.94 - age)
+      ravi.head.rotation.set(-0.02 + 0.18 * take, 0.27 * s, 0.11 * s)
+      ravi.face(
+        age,
+        0.63 * (1 - take),
+        take * (0.53 + 0.33 * sigh),
+        s * 2,
+        reduced ? 0 : Math.sin(age * 16) ** 2 * 0.74,
+      )
+      if (removeHelmet) {
+        const lift = Math.sin(Math.PI * take)
+        const slide = clamp((take - 0.27) / 0.73, 0, 1)
+        ravi.helmet.position.set(
+          -slide * 0.96,
+          0.56 * lift - 0.33 * slide,
+          -0.016 + slide * 0.38,
+        )
+        ravi.helmet.rotation.z = 0.72 * slide
+        a.arm.rotation.set(-0.39, 0, -2.24 + 0.93 * slide)
+        a.elbow.rotation.set(-0.21, 0, -0.94 + 0.916 * slide)
+        b.arm.rotation.set(-1.29, 0, 0.43)
+      }
+    } else if (found) {
+      ravi.face(age, win ? 0.19 : 0.81, win ? 0 : sigh * 0.55, side)
+      ravi.head.rotation.y = side * 0.35
+    }
     phone.scale.setScalar(title ? 1 : 0)
     bag.position.set(pos + start + 0.72, 0.99, rz - 0.62)
     bag.rotation.y = -0.4
@@ -261,6 +379,7 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     }
     if (escaping)
       bag.position.set(rx - getaway * (rx + w.X + 1) - 0.35, 0.84, w.Z + 1.85)
+    set.watch(reduced ? 0 : t + age, found || escaping, reduced)
     aroma.forEach((p, i) => {
       const f = (age * 1.35 + i / 6) % 1
       p.position.set(
@@ -289,14 +408,27 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
         tall = ratio < 0.91
       const center = tall ? 0.047 : -Math.min(1.46, ratio * 0.674)
       close.aspect = ratio
-      close.fov = tall ? 55 : 37
+      close.fov = tall ? 55 : 36.5
       close.position.set(center, 1.54, rz + (tall ? 4.96 : 4.86))
       close.lookAt(center, tall ? 1.465 : 1.22, rz)
       close.updateProjectionMatrix()
     }
-    if (scene.fog instanceof T.FogExp2) scene.fog.density = title ? 0.061 : 0
+    if (reactionShot) {
+      close.aspect = width / height
+      close.fov = width < height ? 51 : 32
+      close.position.set(rx - 0.21, 1.95, rz + 4.52)
+      close.lookAt(rx - 0.21, 1.58, rz)
+      close.updateProjectionMatrix()
+    }
+    if (scene.fog instanceof T.FogExp2)
+      scene.fog.density = title || reactionShot ? 0.044 : 0
     live.update()
-    renderer.render(scene, title ? close : camera)
+    streetLamp.position.set(-1.54, 2.56, rz + 1.46)
+    streetLamp.intensity = title ? 6.5 : 0
+    edgeLight.position.set(1.16, 2.4, rz - 0.71)
+    edgeLight.intensity = title ? 6 : 0
+    if (title || reactionShot) optics.render(scene, close)
+    else renderer.render(scene, camera)
   }
   const project = (p: Point, y = 0, cam = camera, W = width, H = height) => {
     const v = new T.Vector3(p.x, y, p.z).project(cam)
@@ -417,6 +549,7 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     }
   }
   function dispose() {
+    optics.dispose()
     set.dispose()
     crowd?.dispose()
     fixed.dispose()

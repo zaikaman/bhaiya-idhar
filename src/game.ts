@@ -194,6 +194,10 @@ export function step(
     me.pose = 'idle'
     w.lower = 0
   }
+  if (night === 3) {
+    // A student gets swept into the rhythm, but stays in the pickup lane.
+    others[3].pose = t % 8 > 0.74 && t % 8 < 2.83 ? 'dance' : 'idle'
+  }
   if (night === 2) {
     history.push({ x: me.x, z: me.z })
     if (history.length > 66) follow(w, others[1], history.shift()!, 3.65, 1)

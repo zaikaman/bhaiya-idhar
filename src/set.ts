@@ -2,6 +2,7 @@ import * as T from 'three'
 import {
   group,
   shape,
+  soft,
   box,
   ball,
   ring,
@@ -30,7 +31,7 @@ export function scooter(parent: Node, c: number) {
     cyl(wheel, ink, 0, 0, 0, 0.62, 0.19).rotation.z = Math.PI / 2
     cyl(wheel, metal, 0, 0, 0, 0.39, 0.21).rotation.z = Math.PI / 2
     cyl(wheel, 0x465870, 0, 0, 0, 0.24, 0.22).rotation.z = Math.PI / 2
-    cyl(bike, metal, s * 0.142, 0.57, 0.7, 0.055, 0.53)
+    cyl(bike, metal, s * 0.142, 0.57, 0.638, 0.055, 0.53)
     round(
       bike,
       metal,
@@ -42,22 +43,42 @@ export function scooter(parent: Node, c: number) {
       0.036,
     ).rotation.z = -s * 0.45
     ball(bike, ink, s * 0.54, 1.52, 0.53, 0.25, 0.17, 0.095)
-    round(bike, ink, s * 0.428, 1.25, 0.52, 0.32, 0.087, 0.105)
-    round(bike, cream, s * 0.268, 0.84, 0.736, 0.07, 0.22, 0.05)
-    round(bike, 0xff6e12, s * 0.27, 0.86, 0.766, 0.049, 0.14, 0.024)
+    round(bike, ink, s * 0.411, 1.25, 0.52, 0.261, 0.087, 0.105)
+    round(bike, cream, s * 0.251, 0.84, 0.693, 0.07, 0.22, 0.05)
+    round(bike, 0xff6e12, s * 0.251, 0.86, 0.72, 0.049, 0.14, 0.024)
   }
   round(bike, c, 0, 0.293, -0.075, 0.614, 0.138, 1.41)
-  round(bike, c, 0, 0.563, -0.52, 0.778, 0.46, 1)
-  round(bike, c, 0, 0.675, 0.584, 0.705, 0.857, 0.324).rotation.x = -0.168
-  round(bike, c, 0, 0.632, 0.798, 0.37, 0.192, 0.68)
+  soft(bike, c, 0, 0.563, -0.52, 0.778, 0.46, 1)
+  soft(bike, c, 0, 0.675, 0.584, 0.705, 0.857, 0.324).rotation.x = -0.168
+  soft(bike, c, 0, 0.632, 0.798, 0.37, 0.192, 0.68)
   round(bike, ink, 0, 0.823, -0.458, 0.695, 0.177, 1.1)
   round(bike, 0x5c2d30, 0, 0.872, -0.458, 0.685, 0.116, 1.075)
   round(bike, metal, 0, 1.082, 0.511, 0.155, 0.294, 0.172)
-  round(bike, c, 0, 1.247, 0.529, 0.74, 0.25, 0.28)
+  soft(bike, c, 0, 1.247, 0.529, 0.74, 0.25, 0.28)
   cyl(bike, metal, 0, 1.256, 0.652, 0.3, 0.124).rotation.x = 1.571
   const lamp = glow(bike, 0xffefad, 0, 1.256, 0.714, 0.252, 0.252, 0.068)
-  round(bike, cream, 0, 0.961, 0.736, 0.26, 0.084, 0.066)
-  round(bike, ink, 0, 0.835, 0.761, 0.125, 0.031, 0.022)
+  soft(bike, cream, 0, 0.961, 0.727, 0.276, 0.092, 0.061)
+  for (let i = 0; i < 3; i++)
+    soft(
+      bike,
+      0x561c26,
+      0,
+      0.827 - i * 0.047,
+      0.758,
+      0.128 + 0.021 * i,
+      0.019,
+      0.026,
+    )
+  for (const s of [-1, 1]) {
+    soft(bike, gold, s * 0.197, 0.872, 0.714, 0.057, 0.134, 0.038)
+    soft(bike, cream, s * 0.188, 0.849, 0.727, 0.04, 0.068, 0.029)
+    ball(bike, metal, s * 0.097, 0.968, 0.763, 0.015)
+  }
+  const collar = group(bike, 0, 1.256, 0.69)
+  ring(collar, cream, 0, 0, 0, 0.31, 0.31, 0.248)
+  glow(collar, 0xffffd8, 0, 0, 0.067, 0.201, 0.201, 0.027)
+  ball(bike, 0xffbf79, -0.044, 0.715, 0.928, 0.131, 0.024, 0.21)
+
   return { bike, lamp }
 }
 function texture(
@@ -121,6 +142,10 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
       ctx.textBaseline = 'middle'
       ctx.fillStyle = fg
       ctx.fillText(text, 384, h * 0.54, 710)
+      for (let i = 0; i < 470; i++) {
+        ctx.fillStyle = i % 2 ? '#55331e4d' : '#f8db931c'
+        ctx.fillRect(rnd() * 768, rnd() * h, 1 + rnd() * 8, 1 + rnd() * 3)
+      }
     })
     return plane(map, x, y, z, a, b)
   }
@@ -141,9 +166,9 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
   const map = texture(2048, 1536, (ctx) => {
     ctx.scale(64, 64)
     ctx.translate(16, 12)
-    ctx.fillStyle = '#293956'
+    ctx.fillStyle = '#182840'
     ctx.fillRect(-16, -12, 32, 24)
-    ctx.fillStyle = '#455670'
+    ctx.fillStyle = '#354763'
     ctx.fillRect(-X - 1, -Z - 0.5, 2 * X + 2, 2 * Z + 1.3)
     for (let i = -15; i <= 15; i++)
       for (let j = -10; j <= 10; j++) {
@@ -155,12 +180,12 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
       ctx.fillRect(rnd() * 32 - 16, rnd() * 24 - 12, rnd() * 0.07, 0.024)
     }
     for (const [x, z, r, col] of [
-      [X - 1, -Z, 5, '#ffb359cd'],
-      [-X, -Z, 5, '#fca6587a'],
+      [X - 1, -Z, 5, '#ffb359f5'],
+      [-X, -Z, 5, '#fca658c2'],
       [0, -Z, 4, '#80deff55'],
       [-X + 1, Z, 4, '#ffe39568'],
       [X - 2, Z, 5, '#ff865250'],
-      [0, 0, 6, '#91c8d734'],
+      [0, 0, 6, '#6fb0dd48'],
     ] as const) {
       const g = ctx.createRadialGradient(x, z, 0, x, z, r)
       g.addColorStop(0, col)
@@ -168,6 +193,53 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
       ctx.fillStyle = g
       ctx.fillRect(x - r, z - r, r * 2, r * 2)
     }
+    // Dry brush strokes and tar repairs: baked once into the lane, never
+    // regenerated while matching a picture.
+    ctx.save()
+    ctx.lineCap = 'round'
+    for (let i = 0; i < 3300; i++) {
+      const x = rnd() * 26 - 13,
+        z = rnd() * 22 - 11
+      ctx.strokeStyle = i % 2 ? '#ffe4aa0d' : '#12153413'
+      ctx.lineWidth = rnd() * 0.047 + 0.01
+      ctx.beginPath()
+      ctx.moveTo(x, z)
+      ctx.lineTo(x + 0.07 + rnd() ** 4 * 0.52, z + rnd() * 0.022)
+      ctx.stroke()
+    }
+    for (let i = 0; i < 10; i++) {
+      let x = rnd() * 19 - 9,
+        z = rnd() * 14 - 7
+      ctx.strokeStyle = '#10163642'
+      ctx.lineWidth = 0.017 + rnd() * 0.03
+      ctx.beginPath()
+      ctx.moveTo(x, z)
+      for (let j = 0; j < 9; j++) {
+        x += rnd() * 0.25
+        z += rnd() * 0.33 - 0.16
+        ctx.lineTo(x, z)
+      }
+      ctx.stroke()
+    }
+    for (let i = 0; i < 115; i++) {
+      const x = (i % 2 ? -1 : 1) * (X - 1.45 + rnd() * 3.2),
+        z = rnd() * 17 - 8.5
+      ctx.fillStyle = ['#ce7036b3', '#ffd47a9c', '#9ca55596', '#dfa95b99'][
+        i % 4
+      ]
+      ctx.beginPath()
+      ctx.ellipse(x, z, 0.027, 0.089, rnd() * 4, 0, 7)
+      ctx.fill()
+    }
+    for (let i = 0; i < 11; i++) {
+      const x = rnd() * 17 - 9,
+        z = Z + 1.04 + rnd() * 4
+      ctx.fillStyle = '#87c9f21d'
+      ctx.beginPath()
+      ctx.ellipse(x, z, rnd() * 1.6, 0.031, -0.07, 0, 7)
+      ctx.fill()
+    }
+    ctx.restore()
     ctx.strokeStyle = '#ffedc462'
     ctx.lineWidth = 0.046
     ctx.setLineDash([0.74, 0.32])
@@ -233,12 +305,6 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
     }
   }
   box(stage, ink, -3.2, 4.72, -Z - 3.15, 5, 0.032, 0.03)
-  for (let i = 0; i < 6; i++) {
-    const x = -5.1 + i * 0.73
-    const col = [cream, teal, red, 0x56387c, gold, cream][i]
-    box(stage, col, x, 4.39, -Z - 3.15, 0.46, 0.62, 0.065)
-    box(stage, col, x, 4.591, -Z - 3.15, 0.67, 0.197, 0.058)
-  }
   const trees = group(stage)
   for (const s of [-1, 1]) {
     for (let i = -11; i < 12; i++) {
@@ -325,6 +391,85 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
       y = 1.5 + rnd() * 5
     glow(stage, 0xffe784, x, y, z, 0.014 + rnd() * 0.031)
   }
+  // Brush-worn paint, chipped plaster and strips of brick around the wicket.
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 30; i++) {
+      const x = s * (g + 0.41 + rnd() * 3.7)
+      box(
+        stage,
+        i % 4 === 0 ? 0x957a61 : 0x635960,
+        x,
+        0.16 + Math.floor(rnd() * 8) * 0.172,
+        back + 0.168,
+        0.061 + rnd() * 0.27,
+        0.022 + rnd() * 0.068,
+        0.018,
+      )
+    }
+    for (let i = 0; i < 14; i++)
+      box(
+        stage,
+        0x915139,
+        s * g + (rnd() - 0.5) * 0.45,
+        0.33 + rnd() * 2.49,
+        back + 0.314,
+        0.028 + rnd() * 0.114,
+        rnd() * 0.084,
+        0.014,
+      )
+    for (let i = 0; i < 11; i++) {
+      const x = s * (0.2 + rnd() * (g - 0.51))
+      box(
+        stage,
+        0x6598aa,
+        x,
+        0.05 + rnd() * 0.948,
+        back + 0.094,
+        0.021 + rnd() * 0.07,
+        rnd() * 0.083,
+        0.012,
+      )
+    }
+  }
+  for (let i = 0; i < 114; i++) {
+    box(
+      stage,
+      i % 2 ? 0x77605a : 0x2c394a,
+      rnd() * 21 - 10,
+      0.066 + rnd() * 0.042,
+      Z + 0.882,
+      0.019 + rnd() * 0.122,
+      0.025,
+      0.011,
+    ).rotation.z = rnd() * 0.2
+  }
+  // Two pinched corners around every piece of washing.
+  const linen = Array.from({ length: 6 }, (_, i) => {
+    const x = -5.1 + i * 0.73
+    const col = [cream, teal, red, 0x56387c, gold, cream][i]
+    const item = group(cast, x, 4.72, -Z - 3.15)
+    soft(item, col, 0, -0.315, 0, 0.463, 0.65, 0.074)
+    for (const s of [-1, 1]) {
+      soft(item, col, s * 0.253, -0.151, 0, 0.206, 0.26, 0.079).rotation.z =
+        s * 0.39
+      box(item, wood, s * 0.156, 0, 0, 0.03, 0.128, 0.062)
+    }
+    return item
+  })
+  const midges = Array.from({ length: 22 }, (_, i) => {
+    const m = group(cast)
+    ball(m, ink, 0, 0, 0, 0.031, 0.063, 0.024)
+    for (const s of [-1, 1])
+      ball(m, 0xffcf70, s * 0.022, 0.018, 0, 0.047, 0.012, 0.023)
+    return m
+  })
+  const beam = plane(halo, 0, 0.04, 0, 8, 2.7)
+  beam.rotation.x = -Math.PI / 2
+  beam.material.depthWrite = false
+  beam.material.blending = T.AdditiveBlending
+  const passing = new T.PointLight(0xffdb85, 0, 6)
+  scene.add(passing)
+
   const left = -X + 0.38
   sign(
     'LAN NIGHT',
@@ -351,12 +496,14 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
   for (const s of [-1, 1])
     for (const f of [-1, 1])
       cyl(chair, red, s * 0.316, 0.203, f * 0.23, 0.067, 0.42)
-  const guard = person(cast, 8, 0xbd945a)
+  const guard = person(cast, 6, 0xbd945a)
   guard.root.position.set(left, 0.16, back + 0.56)
   guard.root.rotation.y = 0.4
-  guard.head.rotation.x = 0.44
+
   guard.head.rotation.x = 0.025
-  round(guard.head, 0x736045, 0, 0.372, 0.1, 0.86, 0.15, 0.715)
+  soft(guard.head, 0x80623b, 0, 0.356, 0, 0.83, 0.235, 0.745)
+  soft(guard.head, 0x492a26, 0, 0.256, 0.269, 0.76, 0.08, 0.384)
+  ball(guard.head, gold, 0, 0.334, 0.369, 0.12, 0.125, 0.031)
   for (const l of guard.limbs) {
     l.leg.rotation.x = -1.45
     l.knee.rotation.x = 1.4
@@ -365,10 +512,17 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
   shadow(dog, 0, 0, 1.12, 0.78)
   ball(dog, 0xe09149, 0, 0.17, 0, 0.81, 0.35, 0.51)
   const muzzle = group(dog, -0.262, 0.235, 0.166)
+  const dogEyes: T.Group[] = []
+  const tail = group(dog, 0.31, 0.162, 0)
+  ball(tail, cream, 0.134, 0.077, 0, 0.391, 0.105, 0.123).rotation.z = 0.46
   ball(muzzle, 0xf8b45b, 0, 0, 0, 0.45, 0.4, 0.4)
   for (const s of [-1, 1]) {
     ball(muzzle, wood, s * 0.21, 0.048, 0, 0.13, 0.238, 0.18)
-    ball(muzzle, ink, s * 0.094, 0.052, 0.176, 0.049, 0.058, 0.045)
+    ball(muzzle, cream, s * 0.091, 0.054, 0.163, 0.093, 0.107, 0.048)
+    const pupil = group(muzzle, s * 0.091, 0.056, 0.187)
+    ball(pupil, ink, 0, 0, 0, 0.061, 0.082, 0.045)
+    glow(pupil, cream, 0, 0.016, 0.024, 0.018)
+    dogEyes.push(pupil)
   }
   ball(muzzle, cream, 0, -0.048, 0.189, 0.229, 0.137, 0.114)
   ball(muzzle, ink, 0, -0.012, 0.238, 0.063)
@@ -426,7 +580,7 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
       0.16,
       0.241,
     )
-  const fan = group(cast, sx + 0.35, 1.78, sz - 0.57)
+  const fan = group(cast, sx + 0.42, 1.61, sz + 0.15)
   for (let i = 0; i < 3; i++) {
     const rotor = group(fan)
     rotor.rotation.z = i * 2.094
@@ -480,12 +634,52 @@ export function build(scene: T.Scene, stage: Node, cast: Node, w: World) {
     phone,
     band,
     parked,
+    watch(t: number, food: boolean, reduced: boolean) {
+      const direction = Math.atan2(
+        bag.position.x - left,
+        Math.max(1, bag.position.z - back),
+      )
+      const wake = food ? 1 : 0
+      guard.face(t, wake, wake ? 0 : 1, Math.sin(direction))
+      guard.head.rotation.x =
+        0.32 - wake * 0.72 + (reduced ? 0 : 0.072 * Math.cos(2 * t))
+      guard.head.rotation.y = wake * direction * 0.55
+      guard.body.rotation.x = 0.092 - 0.21 * wake
+      muzzle.rotation.x = -0.22 - 0.12 * wake
+      muzzle.rotation.y = direction * 0.61
+      muzzle.position.y = 0.229 + 0.133 * wake
+      dogEyes.forEach(
+        (p, i) =>
+          (p.position.x = (i ? 1 : -1) * 0.091 + 0.017 * Math.sin(direction)),
+      )
+      tail.rotation.y = reduced ? 0 : Math.sin(t * (food ? 20 : 2)) * 0.8
+    },
     animate(t: number) {
       fan.rotation.z = t * 2
-      muzzle.rotation.x = -0.21 - 0.17 * Math.cos(t)
+      linen.forEach((item, i) => {
+        item.rotation.x = 0.16 + 0.17 * Math.sin(t * 2.71 + i * 0.7)
+        item.rotation.z = 0.035 * Math.sin(t * 2.2 + i)
+      })
+      midges.forEach((item, i) => {
+        const a = t * (2.5 + i * 0.08) + i * 3.54
+        item.position.set(
+          (i % 2 ? g : -g) + 0.32 * Math.cos(a),
+          2.32 + 0.29 * Math.sin(a * 1.27),
+          back + 0.56 + 0.19 * Math.sin(a),
+        )
+        item.rotation.z = a
+      })
+      const sweep = t % 12
+      passing.position.set(sweep * 6 - 12, 1.25, Z + 1)
+      beam.position.set(passing.position.x + 1, 0.038, Z + 0.046)
+      beam.material.opacity = sweep < 4 ? Math.sin(sweep * 0.785) * 0.87 : 0
+      passing.intensity = beam.material.opacity * 8
+
       steam.forEach((v, i) => {
         const f = (t + i * 0.25) % 1
-        v.position.y = 1.705 + f * 0.47
+        v.position.y = 1.693 + f * 0.63
+        v.position.z = sz + 0.81
+        v.scale.set(0.04 + 0.09 * f, 0.08 + 0.068 * f, 0.058)
         v.position.x = sx - 0.086 + Math.sin(f * 9) * 0.048
       })
     },
