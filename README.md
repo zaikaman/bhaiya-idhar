@@ -2,7 +2,7 @@
 
 **47 black T-shirts. One biryani. Find me.**
 
-![Ravi takes a call on his coral scooter at Hostel Gate 3](docs/gate.jpg)
+![Bhaiya, Idhar! The inked cover showing the crowd outside Gate 3 and Ravi’s incoming call](docs/gate.jpg)
 
 It’s 11:47 PM. You’ve told the delivery rider you’re wearing black. Unfortunately, you live at an engineering college.
 
@@ -10,7 +10,7 @@ Answer Ravi’s call, move into the light and give him a clue he can use. Each n
 
 ## Run it
 
-Use Node.js 24 and npm. Chrome or another recent WebGL 2 browser with graphics acceleration works best.
+Use Node.js 24 and npm. The game uses Canvas 2D. A current Chrome browser supports the full set of optional inputs on compatible devices.
 
 ```sh
 npm ci
@@ -31,6 +31,7 @@ For live vision, copy `.env.example` to `.env` if you don't already have one. Se
 | Dance | Hold Q | Hold Dance |
 | Find your student | R | Find me |
 | Freeze the moment | F or Enter | Look now! |
+| Dictate a clue on supported browsers | Focus Talk and press Space | Tap Talk to start and stop, or hold and release |
 | Send a clue | Enter | Send clue |
 | Retake for free | Escape while composing | Retake |
 | Pause and settings | Escape | Pause |
@@ -42,17 +43,23 @@ Use **Toggle gestures** if you only have one pointer. **Relaxed play** is availa
 - **Hostel Avengers** adds a mimic, a follower and a friend who claims your landmark. Try doubling back.
 - **The Baraat** has three seconds of wedding traffic and five seconds of breathing room. A place and a gesture together are a strong clue.
 
+![Eleven friends copying the player’s wave](docs/copycats.jpg)
+
+While the AI looks, try swatting the fly heading for the biryani. Each swat earns a ₹1 discount on the fictional final bill. The photo, heat and samosa score are unaffected.
+
 Three sent misses or cold rice end a night. Vague clues cost three seconds, no match costs two, and sending Ravi to the wrong person costs five. Win on clue one, two or three for three, two or one samosas. A retry keeps the earlier nights. Completed campaigns have separate best scores for timed, relaxed, live and local play. Camera access is optional throughout.
 
 ## What the rider actually sees
 
-The browser runs a 60 Hz TypeScript simulation. Three.js draws original articulated characters and instanced street props. The heads-up display is HTML. On **Look now!** an offscreen render freezes the same instant and shuffles A–L under the visible candidates. The game shows that exact JPEG before submission. The tag map and the identity of your student stay in the browser.
+The browser runs a 60 Hz TypeScript simulation. Canvas 2D layers a painted backdrop, animated street props, a depth-sorted cast and foreground art. The character rigs use vector paths with separate joints, faces and props. The street caches its stationary artwork and limits backing resolution on high-density displays. The heads-up display is HTML. On **Look now!** an offscreen render freezes the same instant and shuffles A–L under the visible candidates. The game shows that exact JPEG before submission. The tag map and the identity of your student stay in the browser.
 
 The Express endpoint `POST /api/identify` accepts only `requestId`, `allowedLabels`, `sceneDataUrl` and `clue`. It validates the JPEG with Sharp and sends a single Chat Completions request to the configured external provider. The model returns a set of matching letters. The browser checks that set against its private snapshot. A valid wrong answer stands. Jokes and scorekeeping are local. The game server does not persist clues or images. Leave personal information out of clues.
 
 Live vision can miscount or miss people. After eight seconds you can stop waiting. The server times out at 24 seconds. On infrastructure failure, retry the same picture or choose **Continue locally** at no cost. A local attempt puts the whole run in practice. Local matching checks visible poses, negation and distances to landmark edges (1.8 units). It has a smaller vocabulary than the model. It cannot interpret arbitrary prose. Overlapping characters may require a free retake.
 
-**Use camera** loads MediaPipe only after consent. It checks wrists against shoulders on this device. One raised wrist waves and two raise both hands. Hide only conceals the local preview. Camera off, returning to the gate or leaving the page stops the tracks. No microphone, webcam frames or tracking coordinates enter the rider request. MediaPipe may attempt usage telemetry. The production content security policy blocks off-origin browser connections. See [MediaPipe’s notice](public/licenses/MediaPipe-NOTICE.txt).
+**Use camera** loads MediaPipe only after consent. It checks wrists against shoulders on this device. One raised wrist waves and two raise both hands. Hide only conceals the local preview. Camera off, returning to the gate or leaving the page stops the tracks. No microphone audio, webcam frames or tracking coordinates enter the rider request. MediaPipe may attempt usage telemetry. The production content security policy blocks off-origin browser connections. See [MediaPipe’s notice](public/licenses/MediaPipe-NOTICE.txt).
+
+**Talk** appears after **Look now!** if the browser exposes speech recognition. Start it explicitly and check the editable text before you send. The default language is Indian English. Select **Recognize spoken Hindi** in settings for Hindi. Speech recognition may send audio to the browser vendor’s service, even during local practice. The game API receives only the clue text and game picture with the request ID and label list. Voice replies use an installed English voice when one is available and sound is enabled. If speech is unavailable or blocked, type or pick a suggested clue.
 
 ## Build, test and deploy
 
@@ -70,5 +77,4 @@ Deploy the repository as a Node web service with HTTPS, including the server and
 
 ## Credits
 
-Street, rigs, textures, dialogue and game sounds are original procedural work. The client uses Three.js, Lucide, Lilita One, Instrument Sans and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).
-
+The cover and gate background were created with OpenAI image generation using the selected comic panel as art direction. The playable cast, signs, street markings, props, dust, paper grain and effects are drawn in code. The score and cues use Web Audio. The client uses Lucide, Khand, Kalam, IBM Plex Mono, Figtree and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).

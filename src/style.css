@@ -828,9 +828,9 @@ body:not(.street) #preview {
     font-size: 22px;
   }
   .title footer {
-    bottom: 0;
+    bottom: max(3px,env(safe-area-inset-bottom));
     gap: 10px;
-    width: 36%;
+    width: max(36%,224px);
     left: 1%;
   }
   .title .link,
@@ -981,6 +981,9 @@ body:not(.street) #preview {
   animation: raid 3s ease-in-out infinite alternate;
   touch-action: manipulation;
   cursor: crosshair;
+}
+body:has(dialog[open]) #fly {
+  animation-play-state: paused;
 }
 #fly:focus-visible {
   animation-play-state: paused;
