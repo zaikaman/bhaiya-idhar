@@ -17,6 +17,7 @@ import { makeTitle } from './title'
 import { stock, road, sheet, scooter, post, dog, guard, random } from './street'
 
 export type State = {
+  alternate?: boolean
   phase: string
   age: number
   shot?: Shot
@@ -391,7 +392,13 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     const W = canvas.clientWidth,
       H = canvas.clientHeight
     if (!W || !H) return
-    const id = [W, H, s.phase === 'title', devicePixelRatio].join('/')
+    const id = [
+      W,
+      H,
+      s.phase === 'title',
+      s.phase === 'title' && !!s.alternate,
+      devicePixelRatio,
+    ].join('/')
     if (id !== last) {
       scale = Math.min(2, devicePixelRatio, Math.sqrt(2900000 / W / H))
       canvas.width = Math.round(W * scale)
@@ -401,7 +408,7 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
       f = frame(w, W, H)
       back = undefined
       last = id
-      title = s.phase === 'title' ? makeTitle(c, W, H) : undefined
+      title = s.phase === 'title' ? makeTitle(c, W, H, s.alternate) : undefined
     }
     if (title) return title(s.age, s.reduced)
     if (!back) {
@@ -428,8 +435,11 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     c.fillRect(0, 0, W, H)
     c.globalAlpha = 1
   }
-  function capture(): Shot {
-    const { pic, marks, tags, labels, r, people, props, answer } = snapshot(w)
+  function capture(rng = Math.random, drawTags = true): Shot {
+    const { pic, marks, tags, labels, r, people, props, answer } = snapshot(
+      w,
+      rng,
+    )
     const { width: W, height: H, u: unit } = pic,
       ctx = sheet(W, H)
     road(ctx, W, H, unit, pic.base, w.tall)
@@ -445,18 +455,19 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     ctx.font = 'bold ' + Math.round(r * 1.43) + 'px Arial'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    tags.forEach((tag) => {
-      const i = tag.index,
-        { x, y } = marks[i]
-      const { oval, line } = brush(ctx)
-      if (tag.x !== x) {
-        line([x, y, tag.x, tag.y], 6, ink)
-        line([x, y, tag.x, tag.y], 3, cream)
-      }
-      oval(tag.x, tag.y, r, r, ink, 2.6, cream)
-      ctx.fillStyle = 'white'
-      ctx.fillText(labels[i], tag.x, tag.y + 1)
-    })
+    if (drawTags)
+      tags.forEach((tag) => {
+        const i = tag.index,
+          { x, y } = marks[i]
+        const { oval, line } = brush(ctx)
+        if (tag.x !== x) {
+          line([x, y, tag.x, tag.y], 6, ink)
+          line([x, y, tag.x, tag.y], 3, cream)
+        }
+        oval(tag.x, tag.y, r, r, ink, 2.6, cream)
+        ctx.fillStyle = 'white'
+        ctx.fillText(labels[i], tag.x, tag.y + 1)
+      })
     // Ink the tags at full resolution, then shrink the complete picture once.
     // The composer and the vision provider still receive the same exact JPEG.
     const scale = Math.min(1, 960 / Math.max(W, H))

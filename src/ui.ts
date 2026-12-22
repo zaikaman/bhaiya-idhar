@@ -1,5 +1,12 @@
 import { portrait, stamp, type Stamp } from './panels'
 import {
+  Trophy,
+  ShoppingBag,
+  Copy,
+  Share2,
+  Check,
+  Lock,
+  X,
   MoonStar,
   Mic,
   MapPin,
@@ -14,6 +21,13 @@ import {
   Move,
 } from 'lucide'
 const icons = {
+  Trophy,
+  ShoppingBag,
+  Copy,
+  Share2,
+  Check,
+  Lock,
+  X,
   MoonStar,
   Mic,
   MapPin,

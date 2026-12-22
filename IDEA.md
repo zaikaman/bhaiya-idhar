@@ -56,7 +56,7 @@ A local pointer marked **YOU** bobs over the player, then fades once they move. 
 - One clock represents **biryani heat**. Show both a steaming box that gradually cools and remaining seconds. Count down only in active play after the first action. Apply a penalty once, clamp at zero, then check failure. A valid snapshot taken above zero can still win.
 - Every clue describes only this frozen instant. No history or elimination across snapshots. Make hints situational, never preselect the right character. No player-only feature can be used as evidence. “I'm the one with YOU above me” must fail.
 - Correct on first, second or third try earns 3, 2 or 1 samosas. A retry replaces that round's result. Four wins give a total out of 12. Store best completed score and settings locally if available. Avoid losing a run when storage is blocked. Offer **Relaxed play** with no countdown, the same clue limit and a separate personal best.
-- In a loss, Rahul walks off with the bag or the biryani goes cold. **Try again** resets only this round. **Restart run** is secondary. On the final receipt show rounds cleared, clues sent, best successful clue as plain text, and the score. Offer **Play again** and **Replay copycats**. Practice does not change campaign scores.
+- In a loss, Rahul walks off with the bag or the biryani goes cold. **Try again** resets only this round. **Restart run** is secondary. On the final receipt show rounds cleared, clues sent, best successful clue as plain text, and the score. Offer **Play again** and **Midnight Madness**.
 
 ## 4. Four rounds, one street
 

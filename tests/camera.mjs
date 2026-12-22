@@ -32,7 +32,7 @@ try {
       }),
   )
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:3000')
-  for (const id of ['practice', 'cam', 'allow']) await page.click('#' + id)
+  for (const id of ['answer', 'skip', 'cam', 'allow']) await page.click('#' + id)
   await page.waitForSelector('#preview')
   async function hold(side, center = 0.5) {
     await page.evaluate(

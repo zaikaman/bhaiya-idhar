@@ -5,6 +5,7 @@ import {
   nightHUD,
   nightTicket,
   nightSuggestions,
+  dailyWarning,
 } from './midnightUI'
 import { words, rules } from './rules'
 import { obstruction, retake } from './scene'
@@ -19,6 +20,42 @@ import { ready } from './street'
 import './style.css'
 import './menu.css'
 import './midnight.css'
+import { get, save } from './storage'
+import {
+  active,
+  today,
+  deck,
+  commit,
+  restore,
+  fresh,
+  saved,
+  settle,
+  shareText,
+  type Daily,
+} from './daily'
+import {
+  gate,
+  locker,
+  dailyBrief,
+  dailyTicket,
+  dailyHUD,
+  dailyAside,
+  riderBrief,
+  riderScreen,
+} from './extras'
+import {
+  achievements,
+  award,
+  equip,
+  items,
+  profile,
+  type Item,
+} from './progress'
+import { Call } from './rider'
+import { seeded, type Order } from './rules'
+import type { Question } from './caller'
+import './extras.css'
+
 import {
   create,
   step,
@@ -35,10 +72,13 @@ import { local } from './local'
 import * as voice from './voice'
 import { sound, notes, cue, rhythm } from './sound'
 import * as cam from './webcam'
-import { btn, icon, food, samosa, title, message, watchDinner } from './ui'
+import { btn, icon, food, samosa, message, watchDinner } from './ui'
 
 type Phase =
   | 'title'
+  | 'album'
+  | 'rider'
+  | 'riderIntro'
   | 'briefing'
   | 'intro'
   | 'street'
@@ -54,26 +94,16 @@ const $ = (id: string) => document.getElementById(id)!
 const canvas = document.querySelector('canvas')!,
   main = document.querySelector('main')!,
   modal = document.querySelector('dialog')!
-const get = (key: string) => {
-  try {
-    return localStorage.getItem('bhaiya:' + key)
-  } catch {
-    return null
-  }
-}
-const save = (key: string, v: string) => {
-  try {
-    localStorage.setItem('bhaiya:' + key, v)
-  } catch {}
-}
 let muted = get('mute') === 'true',
   toggle = get('toggle') === 'true',
   relaxed = get('relax') === 'true',
-  reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  reduced =
+    get('reduce') === null
+      ? matchMedia('(prefers-reduced-motion: reduce)').matches
+      : get('reduce') === 'true'
 let phase: Phase = 'title',
   configured = false,
   practice = false,
-  solo = false,
   age = 0,
   paused = false,
   marker = 0
@@ -108,7 +138,217 @@ const gestures: Record<string, Pose> = {
   KeyQ: 'dance',
   KeyE: 'up',
 }
-const mode = () => (practice ? 'Local practice' : 'AI vision')
+let daily: Daily | undefined,
+  orders: Order[] = [],
+  dailyReplay = false
+let call: Call | undefined,
+  callPhoto = '',
+  speaker = 0,
+  shop = false
+let lastCheckpoint = 0,
+  streak = 0,
+  usedCamera = false,
+  unlocks: string[] = []
+const uid = () =>
+  Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+let orderId = '',
+  gateFocus = ''
+let alternate = profile().menu !== 'original'
+const titleClock = () => get('relax') === 'true'
+function openDaily(d = active() ?? fresh(today(), !configured, titleClock())) {
+  cam.stop()
+  gateFocus = 'daily'
+  daily = d
+  dailyReplay = false
+  orders = deck(d.day)
+  unlocks = []
+  if (d.scores.length === 10) change('receipt')
+  else change('briefing')
+}
+function startDaily(local: boolean, replay = false) {
+  if (!daily) return
+  if (!daily.revision && !replay && daily.day !== today()) return openDaily()
+  if (replay) daily = fresh(daily.day, local, titleClock())
+  dailyReplay = replay
+  relaxed = daily.relaxed
+  practice = daily.local = local || daily.local || !configured
+  sound(!muted)
+  cue('call')
+  streak = 0
+  for (const score of daily.scores) streak = score === 3 ? streak + 1 : 0
+  if (daily.failures) streak = 0
+  round(-1)
+  if (daily.revision && !replay) {
+    if (w.started) checkpointDaily()
+    else if (!commit(daily)) conflict()
+  }
+}
+function checkpointDaily() {
+  if (
+    !daily ||
+    dailyReplay ||
+    !w.order ||
+    !w.started ||
+    daily.scores.length !== w.order!.number - 1
+  )
+    return
+  if (!daily.revision && daily.day !== today()) {
+    w.started = false
+    openDaily()
+    return
+  }
+  daily.failures = failures
+  if (!commit(daily, w)) return conflict()
+  lastCheckpoint = w.time
+}
+function conflict() {
+  daily = undefined
+  modal.close()
+  paused = false
+  home()
+  speak('Another tab updated your Daily. Open Daily 10 to resume.')
+}
+function finishOrder(won: boolean) {
+  const points = won ? 3 - failures : 0
+  streak = won && !failures ? streak + 1 : 0
+  if (daily) {
+    if (!settle(daily, w.order!.number, points, draft)) return
+    if (dailyReplay) return
+    if (!commit(daily)) return conflict()
+  }
+  if (won) {
+    const delivered =
+      midnight?.completed ??
+      daily?.scores.filter(Boolean).length ??
+      scores.length + 1
+    unlocks.push(
+      ...award(
+        orderId,
+        points,
+        delivered,
+        achievements(shot, draft, streak, usedCamera && dictated),
+      ),
+    )
+  }
+}
+function refreshShare() {
+  const el = $('sharePreview')
+  if (!el || !daily) return
+  el.textContent = shareText(
+    daily,
+    !!($('include') as HTMLInputElement)?.checked,
+    location.origin + location.pathname + '#daily',
+  )
+  if ($('copied')) $('copied').textContent = ''
+}
+async function share(native: boolean) {
+  const preview = $('sharePreview'),
+    text = preview.textContent!,
+    note = $('copied')
+  try {
+    if (native) await navigator.share({ text })
+    else {
+      await navigator.clipboard.writeText(text)
+      note.textContent = 'Score copied!'
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return
+    window.getSelection()?.selectAllChildren(preview)
+    note.textContent = 'Select and copy the score above.'
+  }
+}
+
+function nextCall() {
+  if (scores.length === 3) scores = []
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0]
+  if (!scores.length) speaker = seed % 4
+  call = new Call(
+    scores.length + 1,
+    innerWidth < innerHeight * 0.92,
+    seed,
+    (speaker + scores.length) % 4,
+  )
+  orderId = uid()
+  unlocks = []
+  view.dispose()
+  w = call.world
+  view = makeWorld(canvas, w)
+  sound(!muted)
+  cue('call')
+  phase = 'rider'
+  askCaller('hello')
+}
+function askCaller(q: Question) {
+  if (!call?.ask(q, uid())) return
+  view.draw({ phase: 'street', labels: [], age: 0, reduced })
+  callPhoto = view.capture(seeded(call.seed + 101), false).image
+  reply()
+}
+async function reply() {
+  const c = call,
+    packet = c?.pending
+  if (!c || !packet) return
+  c.error = false
+  if (!practice) {
+    render()
+    const controller = (request = new AbortController())
+    const timer = setTimeout(() => controller.abort(), 9500)
+    try {
+      const response = await fetch('/api/student', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(packet),
+        signal: controller.signal,
+      })
+      const data = await response.json()
+      if (request !== controller || call !== c) return
+      if (
+        !response.ok ||
+        data.requestId !== packet.requestId ||
+        data.mode !== 'student' ||
+        typeof data.line !== 'string' ||
+        !c.accept(packet, data.line)
+      )
+        throw Error()
+    } catch {
+      if (request !== controller || call !== c) return
+      c.error = true
+    } finally {
+      clearTimeout(timer)
+      if (request === controller) request = undefined
+    }
+  } else c.accept(packet)
+  render()
+  speak(
+    c.error
+      ? 'Call dropped. Retry or continue locally.'
+      : c.conversation.at(-1)!.line + ' ' + c.left + ' questions left.',
+  )
+  $(
+    c.error
+      ? 'retryCall'
+      : c.left
+        ? c.conversation.length === 1
+          ? 'ask-row'
+          : 'ask-' +
+            (['row', 'place'].find((q) => c.canAsk(q as Question)) ?? 'pose')
+        : 'pick-A',
+  )?.focus({ preventScroll: true })
+}
+function pick(letter: string) {
+  if (call?.pick(letter)) {
+    render()
+    $('deliver').focus({ preventScroll: true })
+    speak('Selected ' + letter + '. Confirm to deliver.')
+  }
+}
+
+const mode = () =>
+  daily
+    ? (practice ? 'Local' : 'Live') + (dailyReplay ? ' practice' : ' · Daily')
+    : practice
+      ? 'Local practice'
+      : 'AI vision'
 let midnight: MidnightRun | undefined
 let unlocked = ['AI vision', 'Local practice'].some((m) =>
   [true, false].some((t) => Number(get('best' + m + t)) > 0),
@@ -137,7 +377,7 @@ const tools = () =>
     : smallBtn('pause', 'Pause', 'Pause')) +
   '</div>'
 const suggestions = () => {
-  if (midnight) return nightSuggestions(shot, w)
+  if (midnight || daily) return nightSuggestions(shot, w)
   const a =
     w.me.pose === 'up'
       ? 'Both hands up'
@@ -229,22 +469,31 @@ function change(next: Phase) {
   render()
 }
 function status() {
-  const name = solo ? 'Practice' : 'Night ' + (w.night + 1) + ' / 4'
-  const order = midnight
-    ? nightHUD(midnight)
-    : `<div class="order"><strong>${name}</strong> <span>${names[w.night]}</span><small id="objective">${objectives[w.night]}</small></div>`
+  const name = 'Night ' + (w.night + 1) + ' / 4'
+  const order = daily
+    ? dailyHUD(daily, w.order!, dailyReplay)
+    : midnight
+      ? nightHUD(midnight)
+      : `<div class="order"><strong>${name}</strong> <span>${names[w.night]}</span><small id="objective">${objectives[w.night]}</small></div>`
   return `<header>${order}<div class="heat">${food}<div><b id="seconds"></b><div id="pips" aria-label="${3 - failures} clues left">${'●'.repeat(3 - failures)}${'○'.repeat(failures)}</div></div></div>${tools()}</header>`
 }
 function render() {
   document.body.className =
-    phase + (midnight ? ' madness' : '') + (reduced ? ' reduced' : '')
+    phase + (midnight || daily ? ' madness' : '') + (reduced ? ' reduced' : '')
   let html = ''
   if (phase === 'title') {
-    html = `<header><div class="loc">${icon('MapPin')} Hostel Gate 3 <i></i> 11:47 PM</div>${tools()}</header>
- <section class="start">${title}<div class="caller">Ravi is calling…</div>
- ${btn('answer', 'Answer call', 'Phone', 'yellow')}
- ${unlocked ? invitation : '<p>Get spotted before your biryani gets cold.</p>'}</section>
- <footer><span id="mode">${mode()}</span>${btn('practice', 'Practice copycats', 'Play', 'link')}</footer>`
+    alternate = profile().menu !== 'original'
+    html = gate(tools(), unlocked, mode())
+  } else if (phase === 'album') {
+    html = locker(shop)
+  } else if (phase === 'riderIntro') {
+    html = riderBrief(configured)
+  } else if (phase === 'rider' && call) {
+    html = riderScreen(call, callPhoto, practice, scores)
+  } else if (phase === 'briefing' && daily) {
+    html = dailyBrief(daily, orders[daily.scores.length], configured)
+  } else if (daily && ['lost', 'won', 'receipt'].includes(phase)) {
+    html = dailyTicket(daily, orders[daily.scores.length], dailyReplay)
   } else if (phase === 'briefing' && midnight) {
     html = briefing(midnight, configured, relaxed, record)
   } else if (phase === 'intro') {
@@ -268,7 +517,7 @@ function render() {
       status() +
       '<div class="marker" id="you">You!<svg aria-hidden="true" viewBox="0 0 40 22"><path d="M11 2L28 2L27 8L36 6L19 20L2 6L12 8Z" fill="#ffbe24" stroke="#111410" stroke-width="3"/></svg></div><div id="hint"></div>'
     if (phase === 'street')
-      html += `${midnight && tease(midnight.order) ? '<div class="marker" id="rival">Rahul!</div>' : ''}<section class="dock">
+      html += `${w.order && tease(w.order) ? '<div class="marker" id="rival">Rahul!</div>' : ''}<section class="dock">
  <div class="utility">${btn('find', 'Find me', 'LocateFixed', '', 'R')}${w.rules.includes('silent') ? '' : btn('cam', cam.active ? 'Camera off' : 'Use camera', cam.active ? 'VideoOff' : 'Video')}</div>
  <div id="stick" aria-label="Drag to move"><div>${icon('Move')}</div></div>
  ${w.rules.includes('silent') ? '<div class="quiet">Silent Hostel · Move only</div>' : `<div class="actions"><small>${toggle ? 'Tap to toggle' : 'Hold a pose'}</small>${btn('wave', 'Wave', undefined, '', 'Space')}${btn('up', 'Hands up', undefined, '', 'E')}${btn('dance', 'Dance', undefined, '', 'Q')}</div>`}
@@ -286,7 +535,7 @@ function render() {
      ? watchDinner(swats)
      : phase === 'error'
        ? '<p>AI unavailable. Your shot and heat are safe.' +
-         (midnight ? ' Switching makes this whole run local.' : '') +
+         (midnight || daily ? ' Switching makes this whole run local.' : '') +
          '</p><div class="row">' +
          btn('retake', 'Retake') +
          btn('local', 'Continue locally') +
@@ -316,8 +565,7 @@ function render() {
     )
   } else {
     const receipt = phase === 'receipt',
-      won = phase === 'won',
-      end = receipt || (solo && won)
+      won = phase === 'won'
     html = `<section class="ticket"><div class="slip">Gate 3 Biryani Co.</div><strong>${icon('ReceiptText')} ${mode()} · ${relaxed ? 'Relaxed' : 'Timed'}</strong>
  <h2>${receipt ? 'Delivered!' : won ? 'Haan! Mil gaye.' : w.left <= 0 ? 'Cold case.' : 'Rahul signed for it.'}</h2>
  <p>${receipt ? 'Delivery instructions saved. Roommate problem unresolved.' : won ? 'Found you! ' + receiptLine(w.night, draft) : w.left <= 0 ? 'Your biryani is now a rice salad.' : 'He knew your name, room number and exact spice tolerance.'}</p>
@@ -342,20 +590,44 @@ function render() {
          (failures ? 's' : '') +
          ' <b>' +
          samosa.repeat(3 - failures) +
-         '</b></div><div>' +
-         (solo ? 'Practice score' : 'Total samosas') +
-         '<b>' +
+         '</b></div><div>Total samosas<b>' +
          score() +
-         ' / ' +
-         (solo ? 3 : 12) +
-         '</b></div>'
+         ' / 12</b></div>'
        : '<b>Try this</b><p>' + objectives[w.night] + '</p>'
  }</div>
  ${receipt ? invitation : ''}
- ${end ? btn('again', solo ? 'Replay copycats' : 'Play again', 'RotateCcw', 'yellow') + btn(solo ? 'restart' : 'practice', solo ? 'Start campaign' : 'Replay copycats', 'Play', 'link') : won ? btn('next', 'Next night  ·  #' + (4748 + w.night), 'ArrowRight', 'yellow') : btn('retry', 'Try again', 'RotateCcw', 'yellow') + btn('restart', 'Restart run', undefined, 'link')}
+ ${receipt ? btn('again', 'Play again', 'RotateCcw', 'yellow') : won ? btn('next', 'Next night  ·  #' + (4748 + w.night), 'ArrowRight', 'yellow') : btn('retry', 'Try again', 'RotateCcw', 'yellow') + btn('restart', 'Restart run', undefined, 'link')}
  ${btn('home', 'Back to gate', undefined, 'link')}</section>`
   }
+  if (phase === 'street' && daily) html += dailyAside(daily)
   main.innerHTML = html
+  const ticket = main.querySelector('.ticket')
+  if (ticket) {
+    ticket.classList.add(profile().receipt)
+    if (unlocks.length)
+      ticket
+        .querySelector('.bill')
+        ?.insertAdjacentHTML(
+          'afterend',
+          '<p class="prize">' +
+            icon('Trophy') +
+            ' ' +
+            unlocks.join(' · ') +
+            '</p>',
+        )
+  }
+  if ($('sharePreview')) {
+    refreshShare()
+    if ($('include')) $('include').onchange = refreshShare
+  }
+  if (phase === 'rider' && call?.delivered) {
+    if (unlocks.length)
+      $('nextCall').insertAdjacentHTML(
+        'beforebegin',
+        '<p>' + icon('Trophy') + ' ' + unlocks.join(' · ') + '</p>',
+      )
+    $('nextCall').focus({ preventScroll: true })
+  }
   if ($('review')) ($('review') as HTMLImageElement).src = shot.image
   if ($('askingClue')) $('askingClue').textContent = draft
   if ($('quote')) $('quote').textContent = bestClue
@@ -388,7 +660,7 @@ function render() {
     if (!matchMedia('(pointer:coarse)').matches)
       field.focus({ preventScroll: true })
   }
-  if (['won', 'lost', 'receipt', 'briefing'].includes(phase)) {
+  if (['won', 'lost', 'receipt', 'briefing', 'riderIntro'].includes(phase)) {
     const action = main.querySelector('button')
     if (action && action.getBoundingClientRect().bottom < innerHeight - 12)
       action.focus({ preventScroll: true })
@@ -418,7 +690,13 @@ function round(n: number, intro = false) {
   queued = undefined
   view?.dispose()
   const tall = innerWidth < innerHeight * 0.92
-  w = midnight ? build(midnight.order, tall) : create(n, tall)
+  orderId = daily ? 'daily:' + daily.day + ':' + daily.scores.length : uid()
+  unlocks = []
+  w = daily
+    ? build(orders[daily.scores.length], true)
+    : midnight
+      ? build(midnight.order, tall)
+      : create(n, tall)
   if (w.rules.includes('silent')) cam.stop()
   view = makeWorld(canvas, w)
   marker = 99
@@ -427,9 +705,18 @@ function round(n: number, intro = false) {
   tip = ''
   last = ''
   draft = ''
-  failures = 0
+  failures = daily?.failures ?? 0
+  if (daily) restore(daily, w)
+  lastCheckpoint = w.time
   labels = []
   change(intro ? 'intro' : 'street')
+  if (daily)
+    speak(
+      'Daily pickup ' +
+        w.order!.number +
+        '. ' +
+        w.rules.map((id) => rules[id].join('. ')).join(' '),
+    )
   if (midnight) {
     speak(
       'Pickup ' +
@@ -446,12 +733,16 @@ function round(n: number, intro = false) {
       notes([196, 247, 294, 392, 0, 392, 523], 0.11, 'triangle')
   }
 }
-function begin(copy = false, intro = false, endless = false) {
+function begin(intro = false, endless = false) {
+  daily = undefined
+  dailyReplay = false
+  call = undefined
+  relaxed = titleClock()
+  streak = 0
   midnight = endless
     ? new MidnightRun(crypto.getRandomValues(new Uint32Array(1))[0])
     : undefined
-  solo = copy
-  practice = copy || !configured
+  practice = !configured
   scores = []
   swats = 0
   sent = 0
@@ -466,21 +757,32 @@ function begin(copy = false, intro = false, endless = false) {
     cam.stop()
     cue('whoosh')
     change('briefing')
-  } else if (copy) round(1)
-  else round(0, intro)
+  } else round(0, intro)
 }
 function home() {
+  checkpointDaily()
   bankRun()
   cam.stop()
   begin(false)
   change('title')
+  if (gateFocus) $(gateFocus)?.focus({ preventScroll: true })
+  gateFocus = ''
 }
 function freeze() {
   if (phase !== 'street') return
   w.started = true
+  checkpointDaily()
+  if (phase !== 'street') return
+  usedCamera =
+    cam.active &&
+    cam.camPose !== 'idle' &&
+    cam.camPose === w.me.pose &&
+    !holds.size &&
+    latched === 'idle' &&
+    ![...keys].some((k) => gestures[k])
   view.draw({ phase, age, labels, shot, reduced, misses: failures })
   try {
-    shot = view.capture()
+    shot = view.capture(daily ? seeded(w.order!.seed) : Math.random)
   } catch (e) {
     tip =
       'Free retake! ' +
@@ -508,20 +810,33 @@ function resolve(matches: string[]) {
     if (won) midnight.win(failures, tactic(shot, draft))
     else midnight.miss(failures, w.left)
   }
+  if (n === 12 && !dailyReplay) unlocks.push(...award(orderId, 0, 0, ['crowd']))
+  if (!won) streak = 0
+  if (won || failures === 3 || !w.left) finishOrder(won)
+  else checkpointDaily()
+  if (phase === 'title') return
   result =
-    won && midnight
-      ? tease(midnight.order)
-        ? 'Arre wah! New trick, same appetite.'
-        : [
-            'Mil gaye! Guard saab, cancel the search.',
-            'Found you! Don’t tell Rahul about the extra egg.',
-            'Seedha haath mein! No sharing today.',
-            'That’s you! I recognise the hunger.',
-          ][midnight.completed % 4]
-      : reaction(n, won, failures, w.night, draft)
+    won && daily
+      ? failures
+        ? 'Found you! Rahul, put the spoon down.'
+        : 'Seedha delivery! First clue, boss.'
+      : won && midnight
+        ? tease(midnight.order)
+          ? 'Arre wah! New trick, same appetite.'
+          : [
+              'Mil gaye! Guard saab, cancel the search.',
+              'Found you! Don’t tell Rahul about the extra egg.',
+              'Seedha haath mein! No sharing today.',
+              'That’s you! I recognise the hunger.',
+            ][midnight.completed % 4]
+        : reaction(n, won, failures, w.night, draft)
   last = won
     ? 'Order #' +
-      (midnight ? 4750 + midnight.completed : 4747 + w.night) +
+      (daily
+        ? 8000 + w.order!.number
+        : midnight
+          ? 4750 + midnight.completed
+          : 4747 + w.night) +
       ' · Handing over the biryani…'
     : (relaxed ? '' : '−' + loss + 's · ') +
       (3 - failures) +
@@ -541,7 +856,14 @@ async function submit(forceLocal = false) {
       'Describe a gesture or a landmark. No letters or instructions.'
     return
   }
-  if (forceLocal) practice = true
+  if (forceLocal) {
+    practice = true
+    if (daily) {
+      daily.local = true
+      checkpointDaily()
+      if (!daily) return
+    }
+  }
   if (practice) {
     const list = local(draft, shot.people, shot.props)
     if (list === null) {
@@ -593,6 +915,10 @@ async function submit(forceLocal = false) {
 }
 function after() {
   if (labels.length === 1 && labels[0] === shot.answer) {
+    if (daily) {
+      change(daily.scores.length === 10 ? 'receipt' : 'won')
+      return
+    }
     if (midnight) {
       if (midnight.restored) notes([523, 659, 784, 1046], 0.11, 'triangle')
       change('won')
@@ -640,14 +966,16 @@ function pause(camera = false) {
     ? 'Wave for real.'
     : title
       ? 'One biryani. Twelve black shirts.'
-      : midnight
-        ? 'Five first-clue wins earn a life back.'
-        : [
-            'Sir, should I put the rice on hold too?',
-            'Even the pause is contagious!',
-            'Even Rahul stopped. Suspicious.',
-            'You paused a whole wedding?!',
-          ][w.night]
+      : daily
+        ? 'Ten orders. Every clue counts.'
+        : midnight
+          ? 'Five first-clue wins earn a life back.'
+          : [
+              'Sir, should I put the rice on hold too?',
+              'Even the pause is contagious!',
+              'Even Rahul stopped. Suspicious.',
+              'You paused a whole wedding?!',
+            ][w.night]
   modal.setAttribute('aria-labelledby', 'menuTitle')
   modal.className = camera ? 'cameraMenu' : 'playMenu'
   modal.innerHTML =
@@ -698,9 +1026,12 @@ modal.onchange = () => {
     $('tipMode').textContent = toggle
       ? 'Tap a pose again to stop.'
       : 'Hold a pose to keep it going.'
-  relaxed = ($('relax') as HTMLInputElement).checked
-  save('relax', String(relaxed))
+  if (phase === 'title') {
+    relaxed = ($('relax') as HTMLInputElement).checked
+    save('relax', String(relaxed))
+  }
   reduced = ($('reduce') as HTMLInputElement).checked
+  save('reduce', String(reduced))
   document.body.classList.toggle('reduced', reduced)
 }
 function pose() {
@@ -742,10 +1073,89 @@ document.addEventListener('click', async (e) => {
     checkWords()
     return
   }
+  if (id.startsWith('item-')) {
+    const item = id.slice(5) as Item
+    if (equip(item)) {
+      const scroll = main.querySelector('.album')!.scrollTop
+      cue('paper')
+      render()
+      main.querySelector('.album')!.scrollTop = scroll
+      $('purchase').textContent = items[item][0] + ' equipped!'
+      $(id).focus({ preventScroll: true })
+    }
+    return
+  }
+  if (id.startsWith('pick-')) return pick(id.slice(5))
+  if (id.startsWith('ask-')) return askCaller(id.slice(4) as Question)
+  if (phase === 'title' && !['help', 'mute'].includes(id)) gateFocus = id
   switch (id) {
+    case 'locker':
+    case 'shop':
+    case 'badges':
+      shop = id === 'shop'
+      change('album')
+      $(shop ? 'shop' : 'badges').focus({ preventScroll: true })
+      break
+    case 'daily':
+      openDaily()
+      break
+    case 'dailyStart':
+    case 'dailyLocal':
+      startDaily(id === 'dailyLocal')
+      break
+    case 'dailyNext':
+      round(-1)
+      break
+    case 'dailyPractice':
+      startDaily(daily!.local, true)
+      break
+    case 'official':
+      openDaily(saved(daily!.day))
+      break
+    case 'share':
+    case 'copy':
+      await share(id === 'share')
+      break
+    case 'ravi':
+      change('riderIntro')
+      break
+    case 'riderStart':
+    case 'riderLocal':
+      practice = !configured || id === 'riderLocal'
+      scores = []
+      nextCall()
+      break
+    case 'retryCall':
+      reply()
+      break
+    case 'offline':
+      request?.abort()
+      request = undefined
+      practice = true
+      reply()
+      break
+    case 'deliver':
+      if (call?.deliver()) {
+        scores.push(call.points)
+        if (call.points)
+          unlocks = award(orderId, call.points, scores.filter(Boolean).length)
+        cue(call.points ? 'handoff' : 'miss')
+        render()
+        speak(
+          (call.points ? 'Delivered!' : 'Wrong shirt!') +
+            ' The caller was ' +
+            call.answer +
+            '. ' +
+            unlocks.join('. '),
+        )
+      }
+      break
+    case 'nextCall':
+      nextCall()
+      break
     case 'midnight':
     case 'againRun':
-      if (unlocked) begin(false, false, true)
+      if (unlocked) begin(false, true)
       break
     case 'startLocal':
     case 'startRun':
@@ -757,17 +1167,12 @@ document.addEventListener('click', async (e) => {
       round(-1)
       break
     case 'answer':
-      begin(false, true)
+      begin(true)
       break
     case 'skip':
       change('street')
       break
-    case 'practice':
-      begin(true)
-      break
     case 'again':
-      begin(solo)
-      break
     case 'restart':
       begin()
       break
@@ -861,9 +1266,13 @@ onkeydown = (e) => {
   if (paused || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'Escape') {
     e.preventDefault()
-    if (phase === 'briefing') home()
+    if (['briefing', 'album', 'riderIntro', 'rider'].includes(phase)) home()
     else if (phase === 'frozen' || phase === 'error') change('street')
     else pause()
+    return
+  }
+  if (phase === 'rider' && /^[a-l]$/i.test(e.key)) {
+    if (!e.repeat) pick(e.key.toUpperCase())
     return
   }
   if (e.target instanceof HTMLInputElement) return
@@ -886,7 +1295,7 @@ onkeydown = (e) => {
     return
   }
   if (phase === 'title' && e.code === 'Enter') {
-    begin(false, true)
+    begin(true)
     return
   }
   if (phase !== 'street') return
@@ -951,7 +1360,22 @@ onblur = () => {
   if (!paused) reset()
 }
 document.onvisibilitychange = () => {
-  if (document.hidden && phase !== 'title' && !paused) pause()
+  if (document.hidden) {
+    checkpointDaily()
+    if (
+      [
+        'intro',
+        'street',
+        'asking',
+        'frozen',
+        'reveal',
+        'error',
+        'walkoff',
+      ].includes(phase) &&
+      !paused
+    )
+      pause()
+  }
 }
 
 let clock = -1,
@@ -999,7 +1423,7 @@ function updateHUD() {
       : w.night === 2 && w.time > 3
         ? 'Rahul copies. Bunty follows. Aman steals your spot.'
         : objectives[w.night]
-  if (!midnight && $('objective').textContent !== objective)
+  if (!midnight && !daily && $('objective').textContent !== objective)
     $('objective').textContent = objective
   if (w.started && beat !== Math.floor(w.time * 6)) {
     beat = Math.floor(w.time * 6)
@@ -1039,12 +1463,13 @@ function updateHUD() {
           : parade(w) !== 99
             ? 'Baraat crossing → Wedding party on the move.'
             : 'Clear lane! Now’s your chance.'
-  if (midnight) {
+  if (w.order) {
     const blocked = obstruction(w, w.me)
     const rule = w.rules[Math.floor(w.time / 3.6) % w.rules.length]
     hint = blocked
       ? retake[blocked]
-      : (w.time < 3.6 && tease(midnight.order)) || rules[rule][1]
+      : (w.time < 3.6 && (daily ? dailyWarning(w.order) : tease(w.order))) ||
+        rules[rule][1]
   }
   if (tip && marker > w.time) hint = tip
   else tip = ''
@@ -1070,7 +1495,7 @@ function updateHUD() {
 function run(now: number) {
   const dt = Math.min(0.15, (now - then) / 1000)
   then = now
-  if (!paused) {
+  if (!paused && phase !== 'rider') {
     age += dt
     if (phase === 'walkoff' && age > 1.85) {
       change('lost')
@@ -1117,8 +1542,20 @@ function run(now: number) {
           relaxed,
         )
         acc -= tick
+        if (
+          daily &&
+          w.started &&
+          w.left &&
+          (!daily.revision || w.time - lastCheckpoint >= 0.5) &&
+          !dailyReplay
+        ) {
+          checkpointDaily()
+          if (!daily || phase !== 'street') break
+        }
         if (!w.left) {
           midnight?.miss(failures, 0)
+          finishOrder(false)
+          if ((phase as Phase) === 'title') break
           change('walkoff')
           break
         }
@@ -1148,7 +1585,15 @@ function run(now: number) {
     )
       after()
     if (!['frozen', 'asking', 'error'].includes(phase)) {
-      view.draw({ phase, age, labels, shot, reduced, misses: failures })
+      view.draw({
+        phase,
+        age,
+        labels,
+        shot,
+        reduced,
+        misses: failures,
+        alternate,
+      })
       if ($('seconds')) updateHUD()
     }
   }
@@ -1165,6 +1610,7 @@ visualViewport?.addEventListener('resize', fitKeyboard)
 visualViewport?.addEventListener('scroll', fitKeyboard)
 fitKeyboard()
 onpagehide = () => {
+  checkpointDaily()
   bankRun()
   voice.abort()
   request?.abort()
@@ -1198,10 +1644,21 @@ async function boot() {
     ])
     paper()
     view = makeWorld(canvas, w)
-    view.draw({ phase, age, labels, shot, reduced, misses: failures })
+    view.draw({
+      phase,
+      age,
+      labels,
+      shot,
+      reduced,
+      misses: failures,
+      alternate,
+    })
     configured = (await status).vision
     practice = !configured
-    render()
+    if (location.hash === '#daily') {
+      history.replaceState(null, '', location.pathname + location.search)
+      openDaily()
+    } else render()
     requestAnimationFrame(run)
   } catch (e) {
     console.error(e)

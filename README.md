@@ -2,7 +2,7 @@
 
 **47 black T-shirts. One biryani. Find me.**
 
-![Bhaiya, Idhar! The inked cover showing the crowd outside Gate 3 and Ravi’s incoming call](docs/gate.jpg)
+![Bhaiya, Idhar! Answer Ravi’s call, play Daily 10 or try a shift as Ravi](docs/gate.jpg)
 
 It’s 11:47 PM. You’ve told the delivery rider you’re wearing black. Unfortunately, you live at an engineering college.
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open [Hostel Gate 3](http://127.0.0.1:3000). The dev command starts Vite and the API together. No key is required for local practice.
+Open [Hostel Gate 3](http://127.0.0.1:3000). The dev command starts Vite and the API together. You can play every mode locally without a key.
 
 For live vision, copy `.env.example` to `.env` if you don't already have one. Set `AI_API_KEY` and restart the server. The example uses `AI_BASE_URL=https://cheapkeyai.shop/v1` and `AI_MODEL=gemini-3.5-flash-lite`. Restart the server after changing models. Only the Node process reads these variables. Never prefix them with `VITE_`.
 
@@ -41,7 +41,7 @@ Use **Toggle poses** if you only have one pointer. **No timer** is available fro
 ![Pause menu with the controls, settings and your position in the crowd](docs/paused.jpg)
 
 - **The Black T-Shirt Incident** starts with twelve candidates. Try “Black T-shirt” to see why Ravi needs a landmark.
-- **The Great Indian Copycat** rewards timing. Hold Wave for two seconds, release, freeze and try “Only one not waving.” The gate’s **Practice copycats** shortcut opens this night locally.
+- **The Great Indian Copycat** rewards timing. Hold Wave for two seconds, release, freeze and try “Only one not waving.”
 - **Hostel Avengers** adds a mimic, a follower and a friend who claims your landmark. Try doubling back.
 - **The Baraat** has three seconds of wedding traffic and five seconds of breathing room. A place and a gesture together are a strong clue.
 
@@ -62,7 +62,25 @@ Finish Night 4 and choose **Midnight Madness** on the receipt. The gate recognis
 
 **Silent Hostel** turns off poses and the camera. Location clues like “Far left” still work. **Bad Network** gives you four words, so try “Hands up by postbox”. **Hostel Dog** lets you use Biscuit in a clue. In a blackout, step into the light. If an umbrella or auto gets in the way, move or wait for a clear shot.
 
-The best score counts deliveries. Timed and untimed runs have separate records for live and local play. Choosing **Continue locally** makes the whole run local. Only the score survives a restart.
+The best score counts deliveries. Timed and untimed runs have separate records for live and local play. Choosing **Continue locally** makes the whole run local. Restarting clears the crowd’s memory. Your records and rewards stay in this browser.
+
+## Daily 10
+
+Everyone gets the same ten orders, portrait street layout and labelled photos for the same world state. The challenge ID combines the UTC date with the rules version. Rahul has a fixed plan for the day. Try the scooter early, but look for his raised hands before you head back there.
+
+Each pickup pays 3, 2, 1 or 0 samosas. Cold rice and a third miss move you on to the next order. Only your first attempt counts. A move, pose or photo starts it. The game saves the street, heat, misses, scores, matching mode and best clue in this browser. Return to Daily 10 after refreshing to resume, even across UTC midnight. Finish the older run to access the new day. The timer setting stays fixed during the attempt. Switching to local matching marks the entire result Local.
+
+After the tenth pickup, preview the score and share or copy it. The best clue stays private unless you check the box. The link opens Daily 10. Practice replays cannot pay again or replace the official score. This is casual comparison. Clearing browser storage or switching profiles resets the limit. With storage disabled, progress lasts only for this page session.
+
+## Rewards
+
+Open the trophy on the cover for your rank, achievements and shop. Reputation uses the most deliveries in one run. Prior campaign completions and Midnight records count toward reputation. Only newly earned samosas go into your wallet. Choose a design to buy and equip it. The two alternate covers are still comic panels. Menu art and receipt designs stay outside the rider’s photo.
+
+## Play as Ravi
+
+Work a shift of three calls. Ask up to two follow-ups per caller, then touch a student or press A–L and confirm the handoff. A correct pick pays three samosas if you ask at most once, two if you ask twice. On later calls, one or two friends copy gestures in other rows. Try asking the caller to dance, then ask which row they’re in.
+
+The browser checks your choice against a fixed private target. For AI play, `POST /api/student` accepts only the personality, a preset question, one relevant fact and a request ID. The model picks a line from a set of grounded replies. Both client and server reject unexpected lines. No label, cast index, picture or player selection goes to that service. Call failures let you retry or continue locally on the same question. Both AI endpoints share the inference budget.
 
 ## What the rider actually sees
 
@@ -70,7 +88,7 @@ The browser runs a 60 Hz TypeScript simulation. Canvas 2D layers a painted backd
 
 The Express endpoint `POST /api/identify` accepts only `requestId`, `allowedLabels`, `sceneDataUrl` and `clue`. It validates the JPEG with Sharp and sends a single Chat Completions request to the configured external provider. The model returns a set of matching letters. The browser checks that set against its private snapshot. A valid wrong answer stands. Jokes and scorekeeping are local. The game server does not persist clues or images. Leave personal information out of clues.
 
-Live vision can miscount or miss people. After eight seconds you can stop waiting. The server times out at 24 seconds. On infrastructure failure, retry the same picture or choose **Continue locally** at no cost. A local attempt puts the whole run in practice. Local matching checks visible poses, negation and distances to landmark edges (1.8 units). It has a smaller vocabulary than the model. It cannot interpret arbitrary prose. Overlapping characters may require a free retake.
+Live vision can miscount or miss people. After eight seconds you can stop waiting. The server times out at 24 seconds. On infrastructure failure, retry the same picture or choose **Continue locally** at no cost. Switching to local matching keeps your progress and places the result in the local category. Local matching checks visible poses, negation and distances to landmark edges (1.8 units). It has a smaller vocabulary than the model. It cannot interpret arbitrary prose. Overlapping characters may require a free retake.
 
 **Use camera** loads MediaPipe only after consent. Keep both shoulders in view. Raise one hand to wave or both for hands up.
 
@@ -96,4 +114,4 @@ Deploy the repository as a Node web service with HTTPS, including the server and
 
 ## Credits
 
-The cover, Midnight Madness chase panel and gate background were created with OpenAI image generation using the selected comic panel as art direction. The [menu and pose portraits](docs/illustrations.md) use the cover as a style reference. The playable cast, signs, street markings, props, dust, paper grain and effects are drawn in code. The score and cues use Web Audio. The client uses Lucide, Bangers, Comic Neue, Khand, Kalam, IBM Plex Mono and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).
+The cover, Daily 10 illustration, Midnight Madness chase panel and gate background were created with OpenAI image generation using the selected comic panel as art direction. The [menu and pose portraits](docs/illustrations.md) use the cover as a style reference. The playable cast, signs, street markings, props, dust, paper grain and effects are drawn in code. The score and cues use Web Audio. The client uses Lucide, Bangers, Comic Neue, Khand, Kalam, IBM Plex Mono and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).

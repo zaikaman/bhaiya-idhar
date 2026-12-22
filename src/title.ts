@@ -372,7 +372,7 @@ function chatter(c: Pen, grain: CanvasPattern, t: number, narrow: boolean) {
   call(4.24, 5.72, 1303, 417, 186, 91, -0.12, 'KAUN?!', 73, 82)
 }
 
-export function makeTitle(c: Pen, w: number, h: number) {
+export function makeTitle(c: Pen, w: number, h: number, alternate = false) {
   const narrow = w / h < 1.32
   const grain = c.createPattern(stock(), 'repeat')!
   const shade = sheet(W / 4, Math.ceil(H / 4))
@@ -380,13 +380,14 @@ export function makeTitle(c: Pen, w: number, h: number) {
   let background: HTMLCanvasElement | undefined
   let last = -2
   return (age: number, reduced: boolean) => {
+    if (alternate) reduced = true
     const frame = reduced ? -1 : Math.floor(age * 24)
     if (frame === last) return
     const initial = last === -2
     last = frame
     if (!reduced) background ??= backdrop()
     c.save()
-    if (narrow) {
+    if (narrow || alternate) {
       const a = Math.min(h * 0.365, w * 0.85),
         b = h * 0.73 - a
       const cw = Math.min(w - 58, a * 1.14),
@@ -397,7 +398,22 @@ export function makeTitle(c: Pen, w: number, h: number) {
         for (let x = 0; x < w; x += 210)
           for (let y = 0; y < h; y += 210)
             c.drawImage(cover, 0, 605, 214, 214, x, y, 210, 210)
-        c.drawImage(cover, 0, 0, 616, 584, l, 0, cw, a)
+        // Trim the crowd from the masthead when a different cover is equipped.
+        c.save()
+        c.translate(narrow ? l : 0, 0)
+        c.scale((narrow ? cw : w * 0.365) / 616, (narrow ? a : h * 0.62) / 584)
+        if (alternate)
+          c.clip(
+            new Path2D(
+              'M0 0H425L512 52L573 44L616 125L616 279L570 414L470 509L370 584H0Z',
+            ),
+          )
+        c.drawImage(cover, 0, 0, 616, 584, 0, 0, 616, 584)
+        c.restore()
+      }
+      if (alternate) {
+        c.restore()
+        return
       }
       c.translate(0, a)
       c.rotate(-0.03)

@@ -12,7 +12,8 @@ try {
   })
   const session = await page.context().newCDPSession(page)
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:3000')
-  await page.tap('#practice')
+  await page.tap('#answer')
+  await page.tap('#skip')
   const center = async (id, n) => {
     const box = await page.locator(id).boundingBox()
     return { id: n, x: box.x + box.width / 2, y: box.y + box.height / 2 }

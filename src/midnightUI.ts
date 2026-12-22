@@ -14,11 +14,18 @@ const hearts = (n: number) =>
   `<span class="lives" role="img" aria-label="${n} ${n === 1 ? 'life' : 'lives'} left">${[0, 1, 2].map((i) => `<svg aria-hidden="true" viewBox="0 0 32 30"><path d="M16 28L4 16C-4 7 7 -3 16 6C26 -4 36 8 28 16Z" fill="${i < n ? '#f33c14' : '#333743'}" stroke="#ffefc6" stroke-width="2"/>${i < n ? '<path d="M6 12Q5 7 10 7" fill="none" stroke="white" stroke-width="2.5"/>' : '<path stroke="#ffefc6" stroke-width="2" d="M12 10L20 18M12 18L20 10"/>'}</svg>`).join('')}</span>`
 
 const mix = (order: Order) => order.rules.map((id) => rules[id][0]).join(' + ')
-const preview = (
+export function dailyWarning(order: Order) {
+  const m = order.memory
+  if (m?.side) return 'Rahul’s guarding the ' + m.side + ' edge!'
+  if (m?.landmark) return 'Rahul’s at the ' + m.landmark + '. Watch his hands!'
+  return ''
+}
+export const preview = (
   order: Order,
+  daily = false,
 ) => `<div class="forecast"><b>${order.number % 5 === 0 ? 'Rush hour! ' : ''}Pickup #${order.number}</b>
 ${order.rules.map((id) => `<p><strong>${rules[id][0]}</strong> ${rules[id][1]}</p>`).join('')}
-${tease(order) ? `<p class="quip">“${tease(order)}”</p>` : ''}</div>`
+${(daily ? dailyWarning(order) : tease(order)) ? `<p class="quip">“${daily ? dailyWarning(order) : tease(order)}”</p>` : ''}</div>`
 
 export function briefing(
   run: MidnightRun,

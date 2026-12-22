@@ -1,0 +1,114 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import { replies } from '../src/caller.ts'
+const b = await chromium.launch({ channel: 'chrome' })
+const url = process.env.GAME_URL || 'http://127.0.0.1:3000'
+const errors = []
+try {
+  for (const phone of [false, true]) {
+    const p = await b.newPage({
+      hasTouch: phone,
+      isMobile: phone,
+      reducedMotion: 'reduce',
+      viewport: phone
+        ? { width: 360, height: 800 }
+        : { width: 1366, height: 768 },
+    })
+    p.setDefaultTimeout(12000)
+    p.on('pageerror', (e) => errors.push(e.message))
+    await p.route('**/api/status', (r) => r.fulfill({ json: { vision: true } }))
+    await p.route('**/api/identify', (r) => {
+      errors.push('Wrong endpoint')
+      return r.abort()
+    })
+    const asked = []
+    await p.route('**/api/student', async (r) => {
+      const packet = r.request().postDataJSON()
+      assert.deepEqual(Object.keys(packet).sort(), [
+        'fact',
+        'personality',
+        'question',
+        'requestId',
+      ])
+      asked.push(packet)
+      if (asked.length === 3) {
+        assert.equal(packet.fact, 'waving')
+        return r.fulfill({
+          json: {
+            mode: 'student',
+            requestId: packet.requestId,
+            line: 'I am student A. I am dancing.',
+          },
+        })
+      }
+      if (asked.length === 4) {
+        assert.deepEqual(packet, asked[2])
+        await new Promise((resolve) => setTimeout(resolve, 9900))
+        return r.abort().catch(() => {})
+      }
+      return r.fulfill({
+        json: {
+          mode: 'student',
+          requestId: packet.requestId,
+          line: replies(packet)[1],
+        },
+      })
+    })
+    const click = (id) => (phone ? p.tap('#' + id) : p.click('#' + id))
+    await p.goto(url)
+    await click('ravi')
+    await click(phone ? 'riderLocal' : 'riderStart')
+    for (let i = 1; i <= 3; i++) {
+      assert.equal(await p.locator('.person').count(), 12)
+      await click('ask-row')
+      await p.waitForSelector('#ask-row:disabled')
+      const row = (await p.innerText('.callerPanel')).match(/in the \w+ row/)[0]
+      if (!phone && i === 1) {
+        await click('ask-wave')
+        await click('retryCall')
+        await p.waitForSelector('#retryCall')
+        assert.doesNotMatch(await p.innerText('.callerPanel'), /student A/)
+        await click('offline')
+        assert.match(await p.innerText('.callerPanel'), /waving/)
+      } else await click('ask-place')
+      assert.equal(await p.locator('.askGrid').count(), 0)
+      const detail =
+        !phone && i === 1
+          ? 'waving'
+          : (await p.innerText('.callerPanel')).match(/\w+ from the left/)[0]
+      const choice = p
+        .locator(
+          '.person[aria-label*="' + row + '"][aria-label*="' + detail + '"]',
+        )
+        .first()
+      const letter = (await choice.getAttribute('id')).slice(-1)
+      if (phone) {
+        await choice.tap()
+        await click('deliver')
+      } else {
+        await p.keyboard.press(letter.toLowerCase())
+        await p.keyboard.press('Enter')
+      }
+      await p.waitForSelector('#nextCall')
+      assert.equal(await p.locator('.correct').count(), 1)
+      if (phone) assert.match(await p.innerText('.callerPanel'), /Handoff/)
+      if (i !== 3) await click('nextCall')
+    }
+    assert.equal(asked.length, phone ? 0 : 4)
+    await click('home')
+    if (phone)
+      assert.equal(
+        await p.evaluate(
+          () => JSON.parse(localStorage.getItem('bhaiya:locker')).balance,
+        ),
+        6,
+      )
+    await p.close()
+  }
+  assert.deepEqual(errors, [])
+  console.log(
+    'Ravi touch and keyboard shifts, restricted facts, contradictory replies, timeout, retry and fallback passed',
+  )
+} finally {
+  await b.close()
+}
