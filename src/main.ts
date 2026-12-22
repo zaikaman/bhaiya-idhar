@@ -1,6 +1,9 @@
 import { reaction, receiptLine, thoughts } from './dialogue'
-import '@fontsource/lilita-one/latin-400.css'
-import '@fontsource-variable/instrument-sans'
+import '@fontsource/khand/latin-700.css'
+import '@fontsource/kalam/latin-700.css'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import '@fontsource-variable/figtree'
+import {ready} from './street'
 import './style.css'
 import {
   create,
@@ -185,9 +188,10 @@ function render() {
   document.body.className = phase + (reduced ? ' reduced' : '')
   let html = ''
   if (phase === 'title') {
-    html = `<header><div class="loc">${icon('MapPin')}Hostel Gate 3 <i></i> 11:47 PM</div>${tools()}</header>
- <section class="start">${title}<div class="call"><div class="caller"><div class="ringing">${icon('PhoneCall')}</div><div><b>Ravi</b> · Food delivery<small>Incoming call<span>…</span></small></div></div>
- ${btn('answer', 'Answer call', 'Phone', 'yellow')}</div><p>Get Ravi to spot you before your biryani gets cold.</p></section>
+    html = `<header><div class="loc">${icon('MapPin')} Hostel Gate 3 <i></i> 11:47 PM</div>${tools()}</header>
+ <section class="start">${title}<div class="caller">Ravi is calling…</div>
+ ${btn('answer', 'Answer call', 'Phone', 'yellow')}
+ <p>Get spotted before your biryani gets cold.</p></section>
  <footer><span id="mode">${mode()}</span>${btn('practice', 'Practice copycats', 'Play', 'link')}</footer>`
   } else if (phase === 'intro') {
     html =
@@ -246,10 +250,13 @@ function render() {
     const receipt = phase === 'receipt',
       won = phase === 'won',
       end = receipt || (solo && won)
-    html = `<section class="ticket"><strong>${icon('ReceiptText')} ${mode()} · ${relaxed ? 'Relaxed' : 'Timed'}</strong>
+    html = `<section class="ticket"><div class="slip">Gate 3 Biryani Co.</div><strong>${icon('ReceiptText')} ${mode()} · ${relaxed ? 'Relaxed' : 'Timed'}</strong>
  <h2>${receipt ? 'Delivered!' : won ? 'Haan! Mil gaye.' : w.left <= 0 ? 'Cold case.' : 'Rahul signed for it.'}</h2>
  <p>${receipt ? 'Delivery instructions saved. Roommate problem unresolved.' : won ? 'Found you! ' + receiptLine(w.night, draft) : w.left <= 0 ? 'Your biryani is now a rice salad.' : 'He knew your name, room number and exact spice tolerance.'}</p>
- <div class="bill">${
+ <div class="bill">
+ <div>Chicken biryani <b>₹180</b></div>
+ <div>${receipt ? 'Identifying you' : won ? ['Witness protection','Choreography','Friendship tax','Wedding catering'][w.night] : 'Emotional damage'} <b>₹${receipt?399:won?failures*10:49}</b></div>
+ ${receipt?'<div>Delivery + therapy <b>₹74</b></div><div class="total">Total <b>₹653</b></div><p class="stamp">Rahul declined UPI</p>':''}${
    receipt
      ? '<div>4 nights cleared <b>' +
        sent +
@@ -720,7 +727,7 @@ let clock = -1,
   then = performance.now()
 function updateHUD() {
   const s = Math.ceil(w.left),
-    p = view.project(w.me, 1.86)
+    p = view.project(w.me, 2.15)
   if (clock !== s && [5, 10, 20].includes(s) && !relaxed)
     speak(s + ' seconds left')
   clock = s
@@ -905,12 +912,12 @@ onpagehide = () => {
 }
 function recovery() {
   main.innerHTML =
-    '<section class="ticket"><h2>The street needs WebGL.</h2><p>Enable graphics acceleration or try a different browser.</p>' +
+    '<section class="ticket"><h2>The street didn’t load.</h2><p>Check your connection and try again.</p>' +
     btn('reload', 'Retry', 'RotateCcw', 'yellow') +
     '</section>'
   $('reload').onclick = () => location.reload()
 }
-canvas.addEventListener('webglcontextlost', (e) => {
+canvas.addEventListener('contextlost', (e) => {
   e.preventDefault()
   paused = true
   cam.stop()
@@ -922,7 +929,7 @@ async function boot() {
     const status = fetch('/api/status', { signal: AbortSignal.timeout(2500) })
       .then((r) => r.json())
       .catch(() => ({ vision: false }))
-    await document.fonts.load('24px "Lilita One"')
+    await Promise.all([ready,document.fonts.load('700 24px Khand'),document.fonts.load('700 22px Kalam')])
     view = makeWorld(canvas, w)
     view.draw({ phase, age, labels, shot, reduced, misses: failures })
     configured = (await status).vision
