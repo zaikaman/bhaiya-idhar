@@ -1,93 +1,184 @@
-/* The pause page folds into a single strip on a portrait screen. */
 dialog::backdrop {
-  background: #0a110ed9;
+  background:
+    radial-gradient(ellipse, transparent 38%, #040c10a6 98%),
+    repeating-conic-gradient(
+      from 8deg at 50% 40%,
+      #2b93a722 0deg 5deg,
+      transparent 5deg 11deg
+    ),
+    #04181eee;
 }
 dialog.playMenu,
 dialog.cameraMenu {
-  width: min(740px, 94vw);
+  width: min(870px, 97vw);
   max-width: none;
-  max-height: 94dvh;
-  padding: 0;
-  background: var(--grain), #fff2cf;
-  border: 4px solid var(--ink);
-  outline: 2px solid #ffefbd;
-  box-shadow: 9px 10px 0 var(--ink);
+  max-height: 97dvh;
+  padding: 0 1.5% 5px;
+  background: none;
+  border: 0;
+  box-shadow: none;
   color: var(--ink);
   font: 700 17px/1.14 var(--letter);
   overscroll-behavior: contain;
 }
 dialog.cameraMenu {
-  width: min(495px, 94vw);
+  width: min(560px, 97vw);
 }
 .banner {
-  height: 136px;
-  border-bottom: 4px solid var(--ink);
-  background-color: var(--gold);
-  background-image:
-    var(--grain), var(--dots),
-    repeating-conic-gradient(
-      from 19deg at 78% 78%,
-      #ef641835 0 6deg,
-      transparent 6deg 14deg
-    );
-  background-size:
-    auto,
-    5px 5px,
-    auto;
-  overflow: hidden;
+  height: clamp(152px, min(25vw, 27vh), 198px);
   position: relative;
   display: flex;
   align-items: center;
-  padding-left: 5%;
+  padding-left: 3%;
 }
 .banner h2 {
   width: max-content;
-  margin: 0 0 7px;
-  font: 400 clamp(48px, 7vw, 77px)/1 var(--display);
-  letter-spacing: 0.035em;
-  color: var(--paper);
-  transform: rotate(-4deg);
-  -webkit-text-stroke: 0.092em var(--ink);
+  margin: 0;
+  font: 400 clamp(64px, min(10vw, 14vh), 108px)/1 var(--display);
+  letter-spacing: 0.045em;
+  color: #ffcd39;
+  transform: rotate(-9deg) skew(-6deg);
+  -webkit-text-stroke: 0.096em var(--ink);
   paint-order: stroke fill;
-  filter: drop-shadow(0.042em 0.055em var(--ink))
-    drop-shadow(0.045em 0.045em #e9370a);
+  filter: drop-shadow(0 0.045em var(--ink)) drop-shadow(0.018em 0.06em #ea3a12);
+}
+.banner h2:before {
+  content: '';
+  position: absolute;
+  width: 0.65em;
+  height: 0.46em;
+  left: 4%;
+  bottom: 102%;
+  background: var(--gold);
+  clip-path: polygon(
+    43% 100%,
+    0 48%,
+    8% 33%,
+    43% 100%,
+    50% 93%,
+    32% 6%,
+    47% 0,
+    50% 93%,
+    61% 95%,
+    80% 10%,
+    95% 19%,
+    61% 95%,
+    50% 93%
+  );
 }
 .banner p {
-  display: inline-block;
+  position: absolute;
   margin: 0;
-  background: var(--ink);
-  color: var(--paper);
-  clip-path: var(--edge);
-  padding: 4px 13px 5px;
-  font: 700 17px/1 var(--letter);
-  rotate: -1.5deg;
+  background: var(--grain), #fff7db;
+  border: 3px solid var(--ink);
+  border-radius: 52% 45% 57% 42% / 53% 48% 55% 46%;
+  padding: 18px 24px;
+  right: 26%;
+  width: 25%;
+  font: 700 clamp(17px, 1.4vw, 21px)/1.04 var(--letter);
+  rotate: -6deg;
+  text-align: center;
+  text-wrap: balance;
+  z-index: 1;
+  filter: drop-shadow(1px 2px var(--ink));
+}
+.banner p:after {
+  content: '';
+  position: absolute;
+  top: 56%;
+  right: -17%;
+  background: #fff7db;
+  width: 27%;
+  height: 38%;
+  clip-path: polygon(0 0, 100% 100%, 0 48%);
 }
 .banner .portrait {
   position: absolute;
-  right: 5%;
-  bottom: -7px;
-  height: 100%;
+  right: -1%;
+  bottom: -14px;
+  height: min(104%, 25vw);
   width: auto;
-  rotate: 5deg;
+  transform-origin: bottom;
 }
-.cameraMenu .banner .portrait {
-  right: -3%;
-  height: 88%;
+.cameraMenu h2,
+.playMenu:not(:has(#home)) h2 {
+  font-size: clamp(40px, 6.5vw, 70px);
 }
-.cameraMenu h2 {
-  font-size: 52px;
+.cameraMenu .banner {
+  height: 145px;
+}
+dialog.cameraMenu .banner h2 {
+  font-size: clamp(35px, 10vw, 64px);
+}
+.cameraMenu .banner p {
+  display: none;
 }
 .spread {
   display: grid;
   grid-template-columns: 1fr 1.09fr;
-  padding: 22px 4% 15px;
+  padding: 0;
+  position: relative;
+  gap: 6px;
+}
+.guide,
+.options,
+.cameraText {
+  position: relative;
+  isolation: isolate;
 }
 .guide {
-  padding-right: 10%;
-  border-right: 2px dashed #54310e75;
+  padding: 24px 9% 29px;
+  rotate: -1.7deg;
 }
 .options {
-  padding-left: 9%;
+  padding: 24px 10% 29px;
+}
+.guide:before,
+.options:before,
+.cameraText:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--grain), #fff1ca;
+  clip-path: polygon(
+    1% 4%,
+    14% 3%,
+    17% 4%,
+    38% 2%,
+    55% 2.7%,
+    63% 2%,
+    65% 1%,
+    78% 2%,
+    82% 1%,
+    99% 2%,
+    98% 33%,
+    99% 36%,
+    98% 47%,
+    100% 81%,
+    99% 83%,
+    99% 97%,
+    82% 96%,
+    80% 97%,
+    60% 96%,
+    42% 98%,
+    38% 97%,
+    21% 99%,
+    3% 98%,
+    2% 74%,
+    1% 72%,
+    1.5% 66%,
+    0 53%,
+    1% 37%
+  );
+}
+.options:before {
+  background: var(--grain), var(--dots), #ffcb4d;
+  background-size:
+    auto,
+    5px 5px,
+    auto;
+  transform: rotate(1.2deg) scaleX(-1);
 }
 dialog h3 {
   margin: 0 0 6px;
@@ -150,10 +241,11 @@ label.option {
   transition: translate 0.12s ease-out;
 }
 .option input:checked {
-  background: var(--gold);
+  background: #fff9db;
 }
 .option input:checked:before {
   translate: 24px;
+  background: #c92f0c;
 }
 .option:has(:disabled) {
   cursor: default;
@@ -164,32 +256,34 @@ label.option {
   cursor: default;
 }
 .brief {
-  background-color: #f6d995;
-  background-image: var(--grain);
-  padding: 10px 15px;
-  margin: 0 4%;
-  font-size: 16px;
-  line-height: 1.23;
-  border-left: 4px solid var(--ink);
+  margin: 8px auto 0;
+  padding: 5px 4%;
+  font-size: 17px;
+  text-align: center;
+  color: var(--paper);
+  line-height: 1.18;
+  text-wrap: balance;
 }
 .menuActions {
   display: flex;
-  justify-content: space-between;
+  justify-content: space-around;
   align-items: center;
+  color: var(--paper);
   gap: 12px;
-  padding: 17px 4% 21px;
+  padding: 17px 7% 19px;
 }
 .menuActions button {
   margin: 0;
   width: auto;
 }
 .menuActions .yellow {
-  font-size: 26px;
-  min-width: 44%;
-  transform: skew(-4deg);
+  font-size: 32px;
+  min-width: 40%;
+  rotate: -2deg;
 }
 .menuActions .yellow:only-child {
-  width: 100%;
+  width: min(78%, 330px);
+  margin: auto;
 }
 .menuActions .yellow svg {
   width: 0.9em;
@@ -201,7 +295,7 @@ label.option {
   letter-spacing: 0.04em;
 }
 .cameraText {
-  padding: 22px 5% 0;
+  padding: 26px 8%;
 }
 .cameraText p {
   margin: 12px 0;
@@ -213,29 +307,40 @@ label.option {
 @media (max-width: 680px) {
   .spread {
     grid-template-columns: 1fr;
-    padding: 13px 5% 6px;
-    gap: 12px;
+    padding: 0;
+    gap: 0;
   }
   .banner {
-    height: 95px;
+    height: 126px;
+    align-items: flex-start;
+    padding: 18px 0 0 5%;
   }
-  .banner h2,
-  .cameraMenu h2 {
-    font-size: clamp(34px, 10.5vw, 54px);
+  .banner h2 {
+    font-size: clamp(45px, 13vw, 62px);
+  }
+  dialog.cameraMenu .banner h2,
+  .playMenu:not(:has(#home)) h2 {
+    font-size: clamp(32px, 10vw, 51px);
   }
   .banner p {
-    font-size: clamp(12px, 3.45vw, 16px);
-    padding: 4px 6px;
+    font-size: 14px;
+    padding: 8px 13px;
+    width: 52%;
+    bottom: 3%;
+    right: 37%;
+    rotate: -4deg;
   }
   .banner .portrait,
   .cameraMenu .banner .portrait {
-    right: -4%;
-    height: min(26vw, 96px);
+    right: 0;
+    height: min(37vw, 135px);
+    bottom: -5px;
   }
   .guide,
   .options {
-    padding: 0;
+    padding: 15px 6%;
     border: 0;
+    rotate: 0deg;
   }
   .guide {
     display: grid;
@@ -285,7 +390,46 @@ label.option {
   }
   .brief {
     font-size: 14px;
-    padding: 6px 9px;
+    padding: 4px 9px;
+    margin-top: 2px;
+  }
+}
+@media (max-height: 680px) and (min-height: 591px) {
+  .banner {
+    height: 142px;
+  }
+  .banner h2 {
+    font-size: 75px;
+  }
+  .menuActions {
+    padding-block: 7px 10px;
+  }
+  .brief {
+    margin-top: 2px;
+  }
+  .guide,
+  .options {
+    padding-block: 18px;
+  }
+}
+@media (max-height: 680px) and (orientation: portrait) and (max-width: 680px) {
+  .banner {
+    height: 106px;
+  }
+  .banner h2 {
+    font-size: 41px;
+  }
+  .banner .portrait {
+    height: 104px;
+  }
+  .banner p {
+    padding: 6px 10px;
+    font-size: 13px;
+    bottom: 0;
+  }
+  .guide,
+  .options {
+    padding-block: 13px;
   }
 }
 @media (max-height: 590px) and (orientation: landscape) {
@@ -294,13 +438,20 @@ label.option {
     font-size: 15px;
     max-height: 96dvh;
   }
-  .banner {
+  .banner,
+  .cameraMenu .banner {
+    padding: 0 0 0 4%;
+    align-items: center;
     height: 57px;
   }
   .banner h2,
-  .cameraMenu h2 {
+  .playMenu:not(:has(#home)) h2,
+  dialog.cameraMenu .banner h2 {
     font-size: 38px;
     margin: 0;
+  }
+  .banner h2:before {
+    display: none;
   }
   .banner p {
     display: none;
@@ -314,15 +465,19 @@ label.option {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 18px;
-    padding: 6px 3%;
+    padding: 6px 0;
   }
   .guide {
     display: block;
-    padding: 0;
-    border: 0;
   }
+  .guide,
   .options {
-    padding: 0;
+    padding: 8px 7%;
+    rotate: 0deg;
+  }
+  .guide:before,
+  .options:before {
+    inset: -4px 0;
   }
   .guide div {
     min-height: 27px;
@@ -348,7 +503,7 @@ label.option {
     font-size: 13px;
   }
   .menuActions {
-    padding: 6px 3% 9px;
+    padding: 6px 7% 9px;
   }
   .menuActions .yellow {
     font-size: 22px;
@@ -366,6 +521,9 @@ label.option {
     margin: 0 3%;
   }
   @media (max-height: 390px) {
+    .options:before {
+      transform: scaleX(-1);
+    }
     .playMenu .brief {
       position: absolute;
       left: 24%;
@@ -402,7 +560,11 @@ label.option {
         touch-action: pan-y;
       }
       .playMenu .spread {
-        padding-block: 2px;
+        padding-block: 0;
+      }
+      .guide,
+      .options {
+        padding: 4px 6%;
       }
       .playMenu .menuActions {
         padding-block: 0 6px;

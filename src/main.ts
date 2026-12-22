@@ -507,11 +507,16 @@ function pause(camera = false) {
     ? 'Wave for real.'
     : title
       ? 'One biryani. Twelve black shirts.'
-      : 'The biryani can wait.'
+      : [
+          'Sir, should I put the rice on hold too?',
+          'Even the pause is contagious!',
+          'Even Rahul stopped. Suspicious.',
+          'You paused a whole wedding?!',
+        ][w.night]
   modal.setAttribute('aria-labelledby', 'menuTitle')
   modal.className = camera ? 'cameraMenu' : 'playMenu'
   modal.innerHTML =
-    `<div class="banner"><div><h2 id="menuTitle">${heading}</h2><p>${caption}</p></div>${portrait('ravi')}</div>` +
+    `<div class="banner"><h2 id="menuTitle">${heading}</h2><p>${caption}</p>${portrait('ravi')}</div>` +
     (camera
       ? `<section class="cameraText"><h3>Hands where I can see them!</h3><p>Raise one hand to wave, both for hands up. Lower them to stop.</p>
     <p>Your video stays on this device. Ravi gets your clue and the illustrated scene. MediaPipe may send usage metrics to Google.</p></section>

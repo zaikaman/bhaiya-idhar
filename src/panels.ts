@@ -1,41 +1,7 @@
-import { student, brush, blue, cream, rays } from './ink'
 import { sheet, stock } from './street'
 
-// Print the same drawings used on the street into the controls once.
-// The HUD never gets composited into Ravi's camera.
-const prints = new Map<string, string>()
 export function portrait(pose: string) {
-  const cached = prints.get(pose)
-  if (cached) return cached
-  const ravi = pose === 'ravi'
-  const c = sheet(ravi ? 480 : 240, ravi ? 330 : 210)
-  const { at, end, oval, path } = brush(c)
-  if (ravi) {
-    at(216, 704, -0.085, 3.5)
-    student(c, 7, 'idle', 0.6, 0, { rider: true })
-    at(43, -131, -0.27)
-    path('M-8 -13L8 -14L9 16L-8 16Z', blue, 2.6)
-    oval(2, -9, 2.1, 2.1, cream)
-    end()
-    rays(c, 29, -178, 1)
-    rays(c, -30, -163, -1)
-    end()
-  } else {
-    at(
-      pose === 'dance' ? 139 : 120,
-      pose === 'dance' ? 263 : 320,
-      0,
-      pose === 'dance' ? 1.2 : 1.45,
-    )
-    student(c, pose === 'up' ? 5 : pose === 'dance' ? 2 : 1, pose, 1.15, 0)
-    end()
-  }
-  const html =
-    '<img class="portrait" alt="" draggable="false" src="' +
-    c.canvas.toDataURL() +
-    '">'
-  prints.set(pose, html)
-  return html
+  return `<img class="portrait" alt="" draggable="false" src="/${pose}.webp">`
 }
 export function paper() {
   const c = sheet(256, 256)

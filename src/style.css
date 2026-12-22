@@ -3,6 +3,7 @@
 }
 :root {
   --ink: #121511;
+  --brush: url('./brush.svg');
   --paper: #fff0c9;
   --gold: #ffbd22;
   --display: 'Bangers', Impact, sans-serif;
@@ -62,9 +63,9 @@ button {
   gap: 8px;
   min-height: 46px;
   padding: 8px 16px;
-  border-radius: 3px;
+  border-radius: 41% 52% 48% 45% / 50% 47% 54% 50%;
   border: 2.5px solid var(--ink);
-  box-shadow: 3px 4px 0 var(--ink);
+  box-shadow: 1px 2px 0 var(--ink);
   font: 400 21px/1 var(--display);
   letter-spacing: 0.035em;
   background: var(--paper);
@@ -101,12 +102,14 @@ svg {
   vertical-align: middle;
 }
 button.yellow {
-  background: #dd3317;
+  isolation: isolate;
+  position: relative;
+  background: none;
   color: #fffae2;
   font: 400 1.44rem/1 var(--display);
   text-transform: uppercase;
-  box-shadow: 4px 5px var(--ink);
-  border: 3px solid var(--ink);
+  box-shadow: none;
+  border: none;
   padding: 10px 20px;
   letter-spacing: 0.025em;
 }
@@ -130,12 +133,37 @@ button.circle {
 .circle + .circle {
   rotate: 5deg;
 }
-button.yellow {
-  background-image:
-    var(--grain), linear-gradient(110deg, #b5290d33, transparent);
-  border-radius: 1px;
-  text-shadow: 1px 2px #812109;
-  letter-spacing: 0.045em;
+button.yellow:before,
+button.yellow:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -8% -5%;
+  background: var(--grain), #d93310;
+  mask: var(--brush) center/100% 100%;
+  pointer-events: none;
+}
+button.yellow:before {
+  inset: -10% -7% -13%;
+  z-index: -2;
+  background: var(--ink);
+  rotate: 1deg;
+}
+button.yellow span {
+  -webkit-text-stroke: 0.15em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 1px 2px var(--ink);
+}
+button.yellow:is(:hover, :active):after {
+  background-color: #f3460e;
+}
+button.yellow:active {
+  scale: 0.95;
+}
+button:focus-visible {
+  outline: 3px solid #fff !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #165477 !important;
 }
 .circle span {
   display: none;
@@ -190,11 +218,8 @@ small {
 .title .loc,
 #mode,
 .title .link {
-  font:
-    500 clamp(12px, 1vw, 16px) 'IBM Plex Mono',
-    monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  font: 400 clamp(16px, 1.38vw, 23px)/1 var(--display);
+  letter-spacing: 0.048em;
   background: var(--ink);
   color: var(--paper);
   border-radius: 0;
@@ -212,7 +237,8 @@ small {
 }
 .title .loc {
   align-self: center;
-  border: 1px solid var(--paper);
+  mask: var(--brush) center/100% 100%;
+  padding: 12px 32px;
 }
 .start {
   position: absolute;
@@ -238,11 +264,7 @@ small {
   height: clamp(54px, 9vh, 105px);
   font-size: clamp(24px, min(3vw, 5.3vh), 60px);
   text-shadow: 1px 2px #741b0b;
-  border-width: 3px;
   gap: 0.42em;
-  box-shadow:
-    0.13em 0.15em var(--ink),
-    inset 0 0 0 2px #ffac58;
 }
 #answer svg {
   fill: currentColor;
@@ -278,7 +300,8 @@ footer {
 #mode {
   display: flex;
   align-items: center;
-  padding: 4px 7px;
+  padding: 7px 17px;
+  mask: var(--brush) center/100% 100%;
   white-space: nowrap;
 }
 #mode:before {
@@ -302,9 +325,7 @@ footer {
     transform: none;
   }
 }
-.order,
 .speech,
-.heat,
 .ticket,
 dialog {
   color: var(--ink);
@@ -317,42 +338,66 @@ dialog {
 .order {
   margin-right: auto;
   position: relative;
-  font: 400 clamp(24px, 2.05vw, 36px)/1 var(--display);
-  transform: rotate(-1.4deg);
-  padding: 0.38em 0.68em 0.34em;
-  background: var(--grain), var(--gold);
-  box-shadow: 4px 5px var(--ink);
-  border: 3px solid var(--ink);
-  letter-spacing: 0.024em;
+  font: 400 clamp(24px, 2.18vw, 39px)/1 var(--display);
+  transform: rotate(-2deg);
+  padding: 0.1em 0;
+  letter-spacing: 0.035em;
+}
+.order span,
+.order strong,
+.heat b,
+.dock button span,
+.actions small {
+  color: #fff7df;
+  -webkit-text-stroke: 0.22em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.02em 0.1em var(--ink);
 }
 .order strong {
-  display: inline-block;
-  margin-right: 0.3em;
-  padding: 0.2em 0.52em;
-  background: var(--ink);
-  color: var(--gold);
-  font: 400 0.74em/1 var(--display);
-  letter-spacing: 0.04em;
-  transform: rotate(-2deg);
-  vertical-align: 0.07em;
-  clip-path: var(--edge);
+  font: inherit;
+  color: #ffcd40;
+  margin-right: 0.22em;
 }
 .order small {
-  margin: 0.42em 0 0;
-  font: 700 clamp(17px, 1.32vw, 21px)/1.05 var(--letter);
+  color: var(--ink);
+  background: var(--grain), #ffd05a;
+  clip-path: polygon(
+    1% 11%,
+    11% 8%,
+    6% 5%,
+    76% 0,
+    97% 5%,
+    94% 10%,
+    100% 9%,
+    97% 33%,
+    100% 29%,
+    98% 56%,
+    100% 52%,
+    96% 88%,
+    99% 92%,
+    86% 94%,
+    92% 96%,
+    10% 100%,
+    0 94%,
+    3% 81%,
+    0 81%,
+    2% 45%,
+    0 53%,
+    3% 16%
+  );
+  width: fit-content;
+  margin: 0.3em 0 0 -0.9em;
+  font: 700 clamp(17px, 1.32vw, 21px)/1.12 var(--letter);
   letter-spacing: normal;
+  padding: 0.33em 1.35em 0.46em;
 }
 .heat {
-  border: 0;
-  background: var(--grain), var(--ink);
-  box-shadow: none;
-  clip-path: polygon(3% 0, 100% 4%, 96% 95%, 3% 100%, 0 81%);
-  padding: 7px 18px 7px 12px;
-  gap: 8px;
-  font: 400 clamp(27px, 2.2vw, 38px)/0.94 var(--display);
+  gap: 4px;
+  font: 400 clamp(29px, 2.6vw, 46px)/0.94 var(--display);
   color: var(--paper);
   text-align: center;
-  transform: rotate(1deg);
+  transform: rotate(3deg);
+  filter: drop-shadow(1px 2px 0 var(--ink));
 }
 .heat b {
   font-weight: 400;
@@ -362,12 +407,14 @@ dialog {
   width: clamp(42px, 3.8vw, 66px);
   height: auto;
 }
-.cold,
+.cold b,
 .cold #pips {
   color: #ff895b;
 }
 #pips {
-  font: 15px/1 sans-serif;
+  font: 16px/1 sans-serif;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
   color: var(--gold);
   letter-spacing: 1px;
 }
@@ -384,24 +431,25 @@ dialog {
   max-width: 96%;
 }
 .dock {
-  gap: clamp(12px, 1.7vw, 36px);
-  bottom: max(env(safe-area-inset-bottom), 3.2vh);
+  --pose: clamp(73px, min(6vw, 10vh), 108px);
+  gap: clamp(24px, 3.7vw, 74px);
+  bottom: max(env(safe-area-inset-bottom), 2.1vh);
+  align-items: flex-end;
 }
 .actions,
 .utility {
-  gap: 5px;
+  gap: clamp(10px, 1.25vw, 28px);
   position: relative;
 }
 .actions small {
   position: absolute;
-  bottom: calc(100% - 1px);
+  bottom: calc(100% - 2px);
   left: 50%;
-  transform: translateX(-50%) rotate(-2deg);
-  background: var(--ink);
-  padding: 3px 14px;
-  font: 700 15px/1 var(--letter);
+  transform: translateX(-50%) rotate(-3deg);
+  font: 400 17px/1 var(--display);
+  letter-spacing: 0.045em;
   white-space: nowrap;
-  clip-path: var(--edge);
+  color: #ffdb68;
 }
 #walk {
   display: none;
@@ -414,80 +462,129 @@ kbd {
   min-width: 22px;
   rotate: -2deg;
   text-align: center;
-  border-radius: 1px 3px 2px 3px;
+  border-radius: 25% 18% 22% 16%;
 }
-.dock button {
-  font-size: clamp(20px, 1.62vw, 29px);
-  min-height: clamp(56px, 4.3vw, 78px);
+.dock button:not(#look) {
+  flex-direction: column;
+  position: relative;
+  color: var(--paper);
+  border: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  gap: 0;
+  isolation: isolate;
+}
+.actions button {
+  width: calc(var(--pose) * 1.37);
+  height: calc(var(--pose) + 20px);
+  font-size: clamp(21px, 1.65vw, 32px);
+}
+.actions button:before,
+.utility button:before {
+  content: '';
+  position: absolute;
+  top: 6%;
+  z-index: -1;
+  width: var(--pose);
+  height: var(--pose);
+  background: var(--grain), var(--dots), #82cad0;
+  background-size:
+    auto,
+    5px 5px,
+    auto;
+  border-radius: 55% 45% 52% 48%;
+  border: 3px solid var(--ink);
+  box-sizing: border-box;
+  box-shadow: 0 0 0 2px var(--paper);
+  rotate: 12deg;
+}
+.actions .portrait {
+  height: var(--pose);
+  width: var(--pose);
+  transition: transform 0.16s;
+  transform-origin: bottom;
+  pointer-events: none;
+}
+.dock button span {
+  position: relative;
+  rotate: -4deg;
+  line-height: 1.1;
+  margin-top: -0.36em;
+  letter-spacing: 0.05em;
+  -webkit-text-stroke-width: 0.26em;
+}
+.dock kbd {
+  position: absolute;
+  top: 6%;
+  right: -5%;
+  background: var(--ink);
+  border: 1.5px solid #ffe6a2;
+  color: var(--paper);
+  border-radius: 46% 51% 43% 54%;
+  padding: 4px 6px;
+  min-width: 1.8em;
+  rotate: 6deg;
+}
+#wave kbd {
+  right: -19%;
+  top: 0;
+}
+.actions button:hover img {
+  transform: rotate(-6deg) scale(1.08);
+}
+.actions button:is([aria-pressed='true'], :active) img {
+  transform: translateY(-6px) scale(1.14);
+}
+.actions button:is([aria-pressed='true'], :active):before {
+  background:
+    var(--grain),
+    repeating-conic-gradient(#ffd836 0deg 12deg, #ff9230 13deg 25deg);
+  box-shadow: 0 0 0 4px #fff1c4;
+}
+.actions button:is([aria-pressed='true'], :active) span {
+  color: #ffda4a;
 }
 .utility button {
-  color: var(--paper);
-  background: var(--grain), var(--ink);
-  box-shadow: none;
-  border: none;
-  clip-path: var(--edge);
-  padding: 8px 16px;
-  gap: 9px;
-  font-size: clamp(17px, 1.38vw, 24px);
+  font-size: clamp(17px, 1.3vw, 24px);
+  width: 4.6em;
+  height: 3.8em;
 }
-.utility kbd {
-  color: var(--ink);
-  background: var(--paper);
+.utility button:before {
+  background: var(--grain), var(--ink);
+  width: 2.7em;
+  height: 2.7em;
+  top: 1px;
 }
 .utility svg {
   color: var(--gold);
+  width: 1.7em;
+  height: 1.7em;
+  margin: auto;
 }
-#find {
-  rotate: -2deg;
-}
-#cam {
-  rotate: 0.8deg;
-}
-.actions button {
-  padding: 6px 13px 6px 5px;
-  background: var(--grain), var(--paper);
-  border-width: 3px;
-  border-radius: 1px;
-  gap: 7px;
-  transform: skew(-5deg);
-  box-shadow: 3px 4px var(--ink);
-}
-.actions button > * {
-  transform: skew(5deg);
-}
-.utility button:focus-visible {
-  clip-path: none;
-}
-button:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 7px #165477;
-}
-.actions .portrait {
-  width: clamp(49px, 4vw, 74px);
-  align-self: end;
-  margin: -5px -3px -6px 0;
-}
-.actions button[aria-pressed='true'],
-.actions button:active {
-  background: var(--grain), var(--gold);
-  translate: 2px 3px;
-  box-shadow: none;
-}
-.actions button[aria-pressed='true'] img {
-  scale: 1.14;
-  transform-origin: bottom;
+.utility span {
+  margin-bottom: 0.13em;
 }
 #look {
-  rotate: -2deg;
-  padding: 8px clamp(14px, 1.2vw, 24px);
-  font-size: clamp(26px, 2vw, 38px);
-  gap: 10px;
-  text-shadow: 2px 2px var(--ink);
+  rotate: -5deg;
+  padding: 8px clamp(22px, 2vw, 42px);
+  font-size: clamp(27px, 2.18vw, 42px);
+  gap: 8px;
+  min-height: 2.25em;
+  margin-bottom: 0.2em;
+}
+#look kbd {
+  top: -3%;
+  right: 2%;
+}
+#look span {
+  margin: 0;
+  rotate: 0deg;
 }
 #look svg {
-  width: 1.4em;
-  height: 1.3em;
+  width: 1.45em;
+  height: 1.36em;
+  rotate: 4deg;
 }
 #hint {
   bottom: clamp(109px, 8.3vw, 155px);
@@ -605,8 +702,8 @@ form,
 }
 #clue {
   border: 2px solid var(--ink);
-  border-radius: 2px;
-  padding: 12px;
+  border-radius: 38px 28px 33px 29px;
+  padding: 12px 16px;
   font: 700 19px var(--letter);
   color: var(--ink);
   background: #fffaf0;
@@ -712,7 +809,7 @@ body:not(.street) #preview {
   }
 }
 
-@media (min-width: 961px) and (min-height: 551px) {
+@media (min-width: 961px) and (min-height: 551px) and (min-aspect-ratio: 10/11) {
   #hint {
     left: clamp(24px, 6vw, 114px);
     bottom: clamp(99px, 13.7vh, 162px);
@@ -734,6 +831,15 @@ body:not(.street) #preview {
     #hint .speech {
       font-size: 16px;
       padding: 9px 25px;
+    }
+  }
+  @media (max-width: 1190px) {
+    #hint {
+      max-width: 32%;
+      bottom: max(118px, 14vh);
+    }
+    #hint .speech {
+      padding: 10px 24px;
     }
   }
   #hint .speech:after {
@@ -762,7 +868,7 @@ body:not(.street) #preview {
     display: none;
   }
   .dock {
-    gap: 8px;
+    gap: 3vw;
   }
   button {
     padding: 8px 11px;
@@ -784,8 +890,22 @@ body:not(.street) #preview {
     font-size: 17px;
     min-height: 46px;
   }
-  .actions .portrait {
-    width: 34px;
+  .dock {
+    --pose: 52px;
+  }
+  .utility button:before {
+    width: 44px;
+    height: 44px;
+  }
+  .dock #look {
+    rotate: -3deg;
+  }
+  .actions,
+  .utility {
+    gap: 9px;
+  }
+  .utility button {
+    height: 46px;
   }
   .dock .utility span {
     display: none;
@@ -802,13 +922,15 @@ body:not(.street) #preview {
   }
   .order {
     font-size: 16px;
-    padding: 8px 10px;
+    padding: 4px 8px;
   }
   .order strong {
     font-size: 16px;
   }
   .order small {
     font-size: 14px;
+    padding: 0.42em 0.88em 0.46em;
+    margin-left: -0.5em;
   }
   #hint {
     bottom: 84px;
@@ -894,7 +1016,8 @@ body:not(.street) #preview {
 }
 @media (max-aspect-ratio: 10/11) {
   .order {
-    max-width: calc(100% - 178px);
+    max-width: calc(100% - 170px);
+    padding-right: 0;
   }
   .order span {
     display: none;
@@ -904,20 +1027,18 @@ body:not(.street) #preview {
     max-width: 100%;
     justify-content: flex-end;
     padding: 0 12px;
+    --pose: clamp(42px, 12.9vw, 66px);
+    row-gap: 6px;
     flex-wrap: wrap;
     bottom: max(env(safe-area-inset-bottom), 14px);
   }
   .actions {
     width: 100%;
     justify-content: flex-end;
+    padding-right: 4px;
   }
-  .actions .portrait {
-    width: 34px;
-    margin: -3px 0 0;
-  }
-  .utility button {
-    clip-path: none;
-    box-shadow: 2px 2px #ffdc84;
+  .dock .actions button {
+    height: calc(var(--pose) + 12px);
   }
   .dock .utility {
     gap: 8px;
@@ -929,14 +1050,31 @@ body:not(.street) #preview {
     font-size: 16px;
   }
   #look {
-    width: 44%;
-    min-height: 48px;
+    width: 38%;
+    padding: 4px;
+    margin-right: 7px;
+    min-height: 45px;
     font-size: 20px;
   }
   .utility {
     position: absolute;
     bottom: 0;
-    right: calc(44% + 10px);
+    right: calc(38% + 32px);
+  }
+  @media (max-width: 355px) {
+    .utility {
+      right: calc(38% + 19px);
+    }
+    .dock .utility {
+      gap: 6px;
+    }
+    .dock #stick {
+      width: 20vw;
+    }
+    #look {
+      font-size: 18px;
+      gap: 4px;
+    }
   }
   .utility button {
     height: 44px;
@@ -948,7 +1086,7 @@ body:not(.street) #preview {
     position: absolute;
     left: 3%;
     bottom: 6px;
-    width: min(25vw, 122px);
+    width: min(22vw, 122px);
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--grain), #fff1bb9c;
@@ -964,7 +1102,7 @@ body:not(.street) #preview {
     place-items: center;
   }
   #hint {
-    bottom: 149px;
+    bottom: calc(101px + clamp(42px, 12.9vw, 66px));
   }
   .photoTop b svg {
     display: none;
@@ -1010,19 +1148,25 @@ body:not(.street) #preview {
     font-size: 12px;
   }
   .dock {
-    bottom: 8px;
-    gap: 6px;
+    bottom: 9px;
+    gap: 20px;
+    --pose: 36px;
   }
   .dock button {
     font-size: 17px;
     min-height: 44px;
   }
+  .actions button {
+    height: 50px;
+    width: 72px;
+  }
   .dock #look {
     font-size: 19px;
+    margin-bottom: 0;
     min-height: 44px;
   }
   #hint {
-    bottom: 60px;
+    bottom: 64px;
   }
   .speech {
     font-size: 12px;
@@ -1062,6 +1206,19 @@ body:not(.street) #preview {
   .actions .portrait {
     display: none;
   }
+  .dock .actions button {
+    width: 16vw;
+  }
+  .dock .actions button:before {
+    width: 100%;
+    height: 90%;
+  }
+  .dock button span {
+    margin: 0;
+  }
+  .dock #look {
+    padding: 4px 10px;
+  }
   .dock button svg {
     display: none;
   }
@@ -1069,7 +1226,7 @@ body:not(.street) #preview {
     display: block;
   }
   .dock {
-    gap: 4px;
+    gap: 12px;
   }
 }
 [hidden],
@@ -1392,7 +1549,7 @@ body:has(dialog[open]) #fly {
     font-size: 15px;
   }
   .order small {
-    font-size: 12px;
+    font-size: 13px;
   }
   .dock .actions {
     gap: 4px;

@@ -88,6 +88,7 @@ try {
     [1920, 1080],
     [1366, 768],
     [844, 390],
+    [320, 720],
     [360, 800],
     [390, 844],
   ]) {
@@ -109,6 +110,14 @@ try {
         .map((n) => n.id),
     )
     assert.deepEqual(clipped, [])
+    const stick = await page.locator('#stick').boundingBox()
+    if (stick) {
+      const find = await page.locator('#find').boundingBox()
+      assert.ok(
+        stick.x + stick.width <= find.x,
+        `Thumbstick overlap at ${size[0]}px`,
+      )
+    }
   }
   console.log(
     'Multi-touch, rotated snapshot, tab pause, switch alignment and viewport checks passed',
