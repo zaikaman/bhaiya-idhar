@@ -51,6 +51,19 @@ While the AI looks, try swatting the fly heading for the biryani. Each swat earn
 
 Three sent misses or cold rice end a night. Vague clues cost three seconds, no match costs two, and sending Ravi to the wrong person costs five. Win on clue one, two or three for three, two or one samosas. A retry keeps the earlier nights. Completed campaigns have separate best scores for timed, relaxed, live and local play. Camera access is optional throughout.
 
+## Midnight Madness
+
+Finish Night 4 and choose **Midnight Madness** on the receipt. The gate recognises your existing campaign best in this browser. Pick live vision if it’s available, or play locally. The goal is to get as many deliveries as you can with three lives.
+
+- Each delivery gives you three clues. A third miss or cold rice costs one life. You keep your samosas and face a different crowd on the same pickup.
+- Win five in a row on the first clue to recover a life, up to three. Any miss resets the streak. Blocked photos, retakes and failed requests are free.
+- One rule applies at first. Pairs begin at pickup three. Every fifth pickup brings three rules and a shorter clock. Check the yellow slip before you start.
+- Watch where Rahul goes. Win twice with your hands up by the scooter and he can beat you there. Try a different pose, lure him away or make a run for the postbox. Ravi forgets your tricks when you start over.
+
+**Silent Hostel** turns off poses and the camera. Location clues like “Far left” still work. **Bad Network** gives you four words, so try “Hands up by postbox”. **Hostel Dog** lets you use Biscuit in a clue. In a blackout, step into the light. If an umbrella or auto gets in the way, move or wait for a clear shot.
+
+The best score counts deliveries. Timed and untimed runs have separate records for live and local play. Choosing **Continue locally** makes the whole run local. Only the score survives a restart.
+
 ## What the rider actually sees
 
 The browser runs a 60 Hz TypeScript simulation. Canvas 2D layers a painted backdrop, animated street props, a depth-sorted cast and foreground art. The character rigs use vector paths with separate joints, faces and props. The street caches its stationary artwork and limits backing resolution on high-density displays. The heads-up display is HTML. On **Look now!** an offscreen render freezes the same instant and shuffles A–L under the visible candidates. The game scales the labelled picture to 960 pixels on its longest edge and shows that exact JPEG before submission. The tag map and the identity of your student stay in the browser.
@@ -83,4 +96,4 @@ Deploy the repository as a Node web service with HTTPS, including the server and
 
 ## Credits
 
-The cover and gate background were created with OpenAI image generation using the selected comic panel as art direction. The [menu and pose portraits](docs/illustrations.md) use the cover as a style reference. The playable cast, signs, street markings, props, dust, paper grain and effects are drawn in code. The score and cues use Web Audio. The client uses Lucide, Bangers, Comic Neue, Khand, Kalam, IBM Plex Mono and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).
+The cover, Midnight Madness chase panel and gate background were created with OpenAI image generation using the selected comic panel as art direction. The [menu and pose portraits](docs/illustrations.md) use the cover as a style reference. The playable cast, signs, street markings, props, dust, paper grain and effects are drawn in code. The score and cues use Web Audio. The client uses Lucide, Bangers, Comic Neue, Khand, Kalam, IBM Plex Mono and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).

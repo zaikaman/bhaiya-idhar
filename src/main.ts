@@ -1,3 +1,13 @@
+import { build, MidnightRun, tactic, tease } from './madness'
+import {
+  briefing,
+  invitation,
+  nightHUD,
+  nightTicket,
+  nightSuggestions,
+} from './midnightUI'
+import { words, rules } from './rules'
+import { obstruction, retake } from './scene'
 import { reaction, receiptLine, thoughts } from './dialogue'
 import '@fontsource/khand/latin-700.css'
 import '@fontsource/kalam/latin-700.css'
@@ -8,6 +18,7 @@ import { portrait, option, guide, paper } from './panels'
 import { ready } from './street'
 import './style.css'
 import './menu.css'
+import './midnight.css'
 import {
   create,
   step,
@@ -15,7 +26,6 @@ import {
   penalty,
   tick,
   gap,
-  heat,
   parade,
   type Pose,
 } from './game'
@@ -29,6 +39,7 @@ import { btn, icon, food, samosa, title, message, watchDinner } from './ui'
 
 type Phase =
   | 'title'
+  | 'briefing'
   | 'intro'
   | 'street'
   | 'frozen'
@@ -98,6 +109,20 @@ const gestures: Record<string, Pose> = {
   KeyE: 'up',
 }
 const mode = () => (practice ? 'Local practice' : 'AI vision')
+let midnight: MidnightRun | undefined
+let unlocked = ['AI vision', 'Local practice'].some((m) =>
+  [true, false].some((t) => Number(get('best' + m + t)) > 0),
+)
+const recordKey = (local: boolean) =>
+  'midnight:' +
+  (local ? 'local' : 'live') +
+  ':' +
+  (relaxed ? 'untimed' : 'timed')
+const record = (local: boolean) => Number(get(recordKey(local))) || 0
+function bankRun() {
+  if (midnight && midnight.completed > record(practice))
+    save(recordKey(practice), String(midnight.completed))
+}
 const score = () => scores.reduce((a, b) => a + b, 0)
 const speak = (text: string) => {
   $('announce').textContent = text
@@ -112,6 +137,7 @@ const tools = () =>
     : smallBtn('pause', 'Pause', 'Pause')) +
   '</div>'
 const suggestions = () => {
+  if (midnight) return nightSuggestions(shot, w)
   const a =
     w.me.pose === 'up'
       ? 'Both hands up'
@@ -145,8 +171,14 @@ const objectives = [
   'Wait for a gap. Combine a place and pose.',
 ]
 function describe() {
-  const m = w.me,
-    near = w.props.filter((l) => gap(m, l) < 1.8).map((l) => l.name)
+  const frozen = ['frozen', 'asking', 'error', 'reveal'].includes(phase)
+  const m = frozen ? shot.people.find((p) => p.label === shot.answer)! : w.me
+  const others = frozen
+    ? shot.people.filter((p) => p !== m)
+    : w.others.filter((p) => !obstruction(w, p))
+  const near = (frozen ? shot.props : w.props)
+    .filter((l) => gap(m, l) <= 1.8)
+    .map((l) => l.name)
   const row = m.z > 1.5 ? 'front' : m.z < -1.5 ? 'back' : 'middle'
   const side = m.x > 1 ? 'right' : m.x < -1 ? 'left' : 'centre'
   const place = near.length
@@ -162,10 +194,14 @@ function describe() {
     up: 'holding both hands up',
   }
   const counts = (Object.keys(poses) as Pose[]).flatMap((k) => {
-    const n = w.others.filter((p) => p.pose === k).length
+    const n = others.filter((p) => p.pose === k).length
     return n ? [n + ' ' + poses[k]] : []
   })
-  const group = w.others.every((p) => p.pose === m.pose)
+  if (!frozen && obstruction(w, w.me))
+    return 'You’re ' + place + '. ' + retake[obstruction(w, w.me)]
+  if (!others.length)
+    return 'Only you are visible. You’re ' + poses[m.pose] + ' ' + place + '.'
+  const group = others.length === 11 && others.every((p) => p.pose === m.pose)
   return group
     ? 'You’re ' + place + '. All twelve of you are ' + poses[m.pose] + '.'
     : 'You’re ' +
@@ -194,17 +230,23 @@ function change(next: Phase) {
 }
 function status() {
   const name = solo ? 'Practice' : 'Night ' + (w.night + 1) + ' / 4'
-  return `<header><div class="order"><strong>${name}</strong> <span>${names[w.night]}</span><small id="objective">${objectives[w.night]}</small></div><div class="heat">${food}<div><b id="seconds"></b><div id="pips" aria-label="${3 - failures} clues left">${'●'.repeat(3 - failures)}${'○'.repeat(failures)}</div></div></div>${tools()}</header>`
+  const order = midnight
+    ? nightHUD(midnight)
+    : `<div class="order"><strong>${name}</strong> <span>${names[w.night]}</span><small id="objective">${objectives[w.night]}</small></div>`
+  return `<header>${order}<div class="heat">${food}<div><b id="seconds"></b><div id="pips" aria-label="${3 - failures} clues left">${'●'.repeat(3 - failures)}${'○'.repeat(failures)}</div></div></div>${tools()}</header>`
 }
 function render() {
-  document.body.className = phase + (reduced ? ' reduced' : '')
+  document.body.className =
+    phase + (midnight ? ' madness' : '') + (reduced ? ' reduced' : '')
   let html = ''
   if (phase === 'title') {
     html = `<header><div class="loc">${icon('MapPin')} Hostel Gate 3 <i></i> 11:47 PM</div>${tools()}</header>
  <section class="start">${title}<div class="caller">Ravi is calling…</div>
  ${btn('answer', 'Answer call', 'Phone', 'yellow')}
- <p>Get spotted before your biryani gets cold.</p></section>
+ ${unlocked ? invitation : '<p>Get spotted before your biryani gets cold.</p>'}</section>
  <footer><span id="mode">${mode()}</span>${btn('practice', 'Practice copycats', 'Play', 'link')}</footer>`
+  } else if (phase === 'briefing' && midnight) {
+    html = briefing(midnight, configured, relaxed, record)
   } else if (phase === 'intro') {
     html =
       '<header>' +
@@ -226,10 +268,10 @@ function render() {
       status() +
       '<div class="marker" id="you">You!<svg aria-hidden="true" viewBox="0 0 40 22"><path d="M11 2L28 2L27 8L36 6L19 20L2 6L12 8Z" fill="#ffbe24" stroke="#111410" stroke-width="3"/></svg></div><div id="hint"></div>'
     if (phase === 'street')
-      html += `<section class="dock">
- <div class="utility">${btn('find', 'Find me', 'LocateFixed', '', 'R')}${btn('cam', cam.active ? 'Camera off' : 'Use camera', cam.active ? 'VideoOff' : 'Video')}</div>
+      html += `${midnight && tease(midnight.order) ? '<div class="marker" id="rival">Rahul!</div>' : ''}<section class="dock">
+ <div class="utility">${btn('find', 'Find me', 'LocateFixed', '', 'R')}${w.rules.includes('silent') ? '' : btn('cam', cam.active ? 'Camera off' : 'Use camera', cam.active ? 'VideoOff' : 'Video')}</div>
  <div id="stick" aria-label="Drag to move"><div>${icon('Move')}</div></div>
- <div class="actions"><small>${toggle ? 'Tap to toggle' : 'Hold a pose'}</small>${btn('wave', 'Wave', undefined, '', 'Space')}${btn('up', 'Hands up', undefined, '', 'E')}${btn('dance', 'Dance', undefined, '', 'Q')}</div>
+ ${w.rules.includes('silent') ? '<div class="quiet">Silent Hostel · Move only</div>' : `<div class="actions"><small>${toggle ? 'Tap to toggle' : 'Hold a pose'}</small>${btn('wave', 'Wave', undefined, '', 'Space')}${btn('up', 'Hands up', undefined, '', 'E')}${btn('dance', 'Dance', undefined, '', 'Q')}</div>`}
  ${btn('look', 'Look now!', 'Camera', 'yellow', 'F')}</section><div id="walk">WASD / arrows · Tap the street to move</div>`
     else
       html += `<div class="verdict">${labels.length === 1 && labels[0] !== shot.answer ? '<img id="review" alt="Ravi’s original shot">' : ''}${message(mode() + ' · ' + labels.length + ' match' + (labels.length === 1 ? '' : 'es'), result, last)}</div>`
@@ -237,13 +279,15 @@ function render() {
     html = `<div class="photoTop"><b>${icon('ScanFace')} Ravi sees this moment</b>${smallBtn('describe', 'Describe scene', 'Eye')}${tools()}</div>
  <div class="photo"><img id="shot" alt="Ravi’s exact frozen view, with letter tags" /></div>
  <section class="composer">
- <div class="note">${mode()} · ${phase === 'asking' ? '<q id="askingClue"></q>' : 'Describe the person, not the letter.'}</div>
+ <div class="note">${mode()} · ${phase === 'asking' ? '<q id="askingClue"></q>' : w.rules.includes('network') ? '<strong id="wordCount"></strong>' : 'Describe the person, not the letter.'}</div>
  <div id="notice" role="status"></div>
  ${
    phase === 'asking'
      ? watchDinner(swats)
      : phase === 'error'
-       ? '<p>AI unavailable. Your shot and heat are safe.</p><div class="row">' +
+       ? '<p>AI unavailable. Your shot and heat are safe.' +
+         (midnight ? ' Switching makes this whole run local.' : '') +
+         '</p><div class="row">' +
          btn('retake', 'Retake') +
          btn('local', 'Continue locally') +
          btn('retryAI', 'Retry AI', 'RotateCcw', 'yellow') +
@@ -260,6 +304,16 @@ function render() {
          '<span>Send clue</span></button></form>'
  }
  <small>${practice ? 'Local matching.' : 'Clue and game image go to external AI. Omit personal details.'} ${voice.available && phase === 'frozen' ? 'Tap or hold the mic. Your browser may send audio to its speech service.' : ''}</small></section>`
+  } else if (midnight) {
+    html = nightTicket(
+      midnight,
+      phase === 'won',
+      mode() + ' · ' + (relaxed ? 'No timer' : 'Timed'),
+      record(practice),
+      swats,
+      failures,
+      !w.left,
+    )
   } else {
     const receipt = phase === 'receipt',
       won = phase === 'won',
@@ -297,6 +351,7 @@ function render() {
          '</b></div>'
        : '<b>Try this</b><p>' + objectives[w.night] + '</p>'
  }</div>
+ ${receipt ? invitation : ''}
  ${end ? btn('again', solo ? 'Replay copycats' : 'Play again', 'RotateCcw', 'yellow') + btn(solo ? 'restart' : 'practice', solo ? 'Start campaign' : 'Replay copycats', 'Play', 'link') : won ? btn('next', 'Next night  ·  #' + (4748 + w.night), 'ArrowRight', 'yellow') : btn('retry', 'Try again', 'RotateCcw', 'yellow') + btn('restart', 'Restart run', undefined, 'link')}
  ${btn('home', 'Back to gate', undefined, 'link')}</section>`
   }
@@ -315,13 +370,16 @@ function render() {
         hindi ? 'hi-IN' : 'en-IN',
         (text) => {
           draft = text
+          checkWords()
           dictated = true
         },
       )
     field.value = draft
+    checkWords()
     field.oninput = () => {
       draft = field.value
       $('notice').textContent = ''
+      checkWords()
     }
     field.form!.onsubmit = (e) => {
       e.preventDefault()
@@ -330,9 +388,28 @@ function render() {
     if (!matchMedia('(pointer:coarse)').matches)
       field.focus({ preventScroll: true })
   }
-  if (['won', 'lost', 'receipt'].includes(phase))
-    main.querySelector('button')?.focus({ preventScroll: true })
+  if (['won', 'lost', 'receipt', 'briefing'].includes(phase)) {
+    const action = main.querySelector('button')
+    if (action && action.getBoundingClientRect().bottom < innerHeight - 12)
+      action.focus({ preventScroll: true })
+    else if (action) {
+      const paper = action.closest<HTMLElement>('.special,.ticket')!
+      paper.tabIndex = -1
+      paper.focus({ preventScroll: true })
+      paper.scrollTop = 0
+    }
+  }
   if ($('seconds')) updateHUD()
+}
+
+function checkWords() {
+  if (!w.rules.includes('network')) return true
+  const n = words(draft)
+  if ($('wordCount'))
+    $('wordCount').textContent = 'Bad Network · ' + n + '/4 words'
+  if (n > 4)
+    $('notice').textContent = 'Four words max. Shorten your clue for free.'
+  return n <= 4
 }
 
 function round(n: number, intro = false) {
@@ -340,7 +417,9 @@ function round(n: number, intro = false) {
   request = undefined
   queued = undefined
   view?.dispose()
-  w = create(n, innerWidth < innerHeight * 0.92)
+  const tall = innerWidth < innerHeight * 0.92
+  w = midnight ? build(midnight.order, tall) : create(n, tall)
+  if (w.rules.includes('silent')) cam.stop()
   view = makeWorld(canvas, w)
   marker = 99
   beat = -1
@@ -351,8 +430,26 @@ function round(n: number, intro = false) {
   failures = 0
   labels = []
   change(intro ? 'intro' : 'street')
+  if (midnight) {
+    speak(
+      'Pickup ' +
+        midnight.order.number +
+        '. ' +
+        midnight.lives +
+        ' lives. ' +
+        w.rules.map((id) => rules[id].join('. ')).join(' ') +
+        tease(midnight.order),
+    )
+    if (w.rules.includes('dog')) cue('bark')
+    if (w.rules.includes('auto')) cue('scooter')
+    if (midnight.order.number % 5 === 0)
+      notes([196, 247, 294, 392, 0, 392, 523], 0.11, 'triangle')
+  }
 }
-function begin(copy = false, intro = false) {
+function begin(copy = false, intro = false, endless = false) {
+  midnight = endless
+    ? new MidnightRun(crypto.getRandomValues(new Uint32Array(1))[0])
+    : undefined
   solo = copy
   practice = copy || !configured
   scores = []
@@ -365,10 +462,15 @@ function begin(copy = false, intro = false) {
     cue('call')
     cue('scooter')
   }
-  if (copy) round(1)
+  if (midnight) {
+    cam.stop()
+    cue('whoosh')
+    change('briefing')
+  } else if (copy) round(1)
   else round(0, intro)
 }
 function home() {
+  bankRun()
   cam.stop()
   begin(false)
   change('title')
@@ -381,9 +483,9 @@ function freeze() {
     shot = view.capture()
   } catch (e) {
     tip =
-      e instanceof Error && e.message === 'overlap'
-        ? 'Two people overlap. Move a step, then try again.'
-        : 'Ravi can’t see you behind that crowd. Step into the open.'
+      'Free retake! ' +
+      (retake[e instanceof Error ? e.message : ''] || retake.crowd)
+    speak(tip)
     marker = w.time + 2
     return
   }
@@ -402,9 +504,25 @@ function resolve(matches: string[]) {
     failures++
     if (!relaxed) w.left = Math.max(0, w.left - loss)
   }
-  result = reaction(n, won, failures, w.night, draft)
+  if (midnight) {
+    if (won) midnight.win(failures, tactic(shot, draft))
+    else midnight.miss(failures, w.left)
+  }
+  result =
+    won && midnight
+      ? tease(midnight.order)
+        ? 'Arre wah! New trick, same appetite.'
+        : [
+            'Mil gaye! Guard saab, cancel the search.',
+            'Found you! Don’t tell Rahul about the extra egg.',
+            'Seedha haath mein! No sharing today.',
+            'That’s you! I recognise the hunger.',
+          ][midnight.completed % 4]
+      : reaction(n, won, failures, w.night, draft)
   last = won
-    ? 'Order #' + (4747 + w.night) + ' · Handing over the biryani…'
+    ? 'Order #' +
+      (midnight ? 4750 + midnight.completed : 4747 + w.night) +
+      ' · Handing over the biryani…'
     : (relaxed ? '' : '−' + loss + 's · ') +
       (3 - failures) +
       (failures === 2 ? ' clue left' : ' clues left')
@@ -417,6 +535,7 @@ async function submit(forceLocal = false) {
   if (!['frozen', 'error'].includes(phase)) return
   if ($('send')?.hasAttribute('disabled')) return
   draft = draft.trim()
+  if (!checkWords()) return
   if (!descriptive(draft)) {
     $('notice').textContent =
       'Describe a gesture or a landmark. No letters or instructions.'
@@ -424,7 +543,7 @@ async function submit(forceLocal = false) {
   }
   if (forceLocal) practice = true
   if (practice) {
-    const list = local(draft, shot.people, w.props)
+    const list = local(draft, shot.people, shot.props)
     if (list === null) {
       change('frozen')
       $('notice').textContent =
@@ -474,6 +593,11 @@ async function submit(forceLocal = false) {
 }
 function after() {
   if (labels.length === 1 && labels[0] === shot.answer) {
+    if (midnight) {
+      if (midnight.restored) notes([523, 659, 784, 1046], 0.11, 'triangle')
+      change('won')
+      return
+    }
     const value = 3 - failures
     scores.push(value)
     if (value >= bestValue) {
@@ -481,6 +605,7 @@ function after() {
       bestClue = draft
     }
     if (w.night === 3) {
+      unlocked = true
       const key = 'best' + mode() + relaxed
       best = Math.max(score(), Number(get(key)) || 0)
       save(key, String(best))
@@ -491,7 +616,15 @@ function after() {
     marker = w.time + 2
     tip =
       labels.length > 1
-        ? 'Give me a landmark, boss.'
+        ? midnight &&
+          tease(midnight.order) &&
+          shot.people.some(
+            (p) =>
+              p.index === w.people.indexOf(w.others[2]) &&
+              labels.includes(p.label),
+          )
+          ? 'Rahul’s in the shot too. Try a different spot!'
+          : 'Give me a landmark, boss.'
         : 'Try a quick clue or move into the open.'
     change('street')
   }
@@ -507,12 +640,14 @@ function pause(camera = false) {
     ? 'Wave for real.'
     : title
       ? 'One biryani. Twelve black shirts.'
-      : [
-          'Sir, should I put the rice on hold too?',
-          'Even the pause is contagious!',
-          'Even Rahul stopped. Suspicious.',
-          'You paused a whole wedding?!',
-        ][w.night]
+      : midnight
+        ? 'Five first-clue wins earn a life back.'
+        : [
+            'Sir, should I put the rice on hold too?',
+            'Even the pause is contagious!',
+            'Even Rahul stopped. Suspicious.',
+            'You paused a whole wedding?!',
+          ][w.night]
   modal.setAttribute('aria-labelledby', 'menuTitle')
   modal.className = camera ? 'cameraMenu' : 'playMenu'
   modal.innerHTML =
@@ -522,7 +657,7 @@ function pause(camera = false) {
     <p><strong>Dance!</strong> Raise one hand at a time. Left, right, left! Or sway your shoulders side to side for three beats with hands down. Hold still to stop.</p>
     <p>Your video stays on this device. Ravi gets your clue and the illustrated scene. MediaPipe may send usage metrics to Google.</p></section>
     <div class="menuActions">${btn('cancel', 'Cancel', undefined, 'link')}${btn('allow', 'Turn camera on', 'Video', 'yellow')}</div>`
-      : `<div class="spread">${guide(toggle)}
+      : `<div class="spread">${guide(toggle, w.rules.includes('silent'))}
      <section class="options"><h3>Settings</h3>
      ${voice.available ? option('hindi', 'Spoken Hindi', 'For microphone clues', hindi) : ''}
      ${option('toggle', 'Toggle poses', 'Tap instead of holding', toggle)}
@@ -559,15 +694,17 @@ modal.onchange = () => {
   }
   toggle = ($('toggle') as HTMLInputElement).checked
   save('toggle', String(toggle))
-  $('tipMode').textContent = toggle
-    ? 'Tap a pose again to stop.'
-    : 'Hold a pose to keep it going.'
+  if ($('tipMode'))
+    $('tipMode').textContent = toggle
+      ? 'Tap a pose again to stop.'
+      : 'Hold a pose to keep it going.'
   relaxed = ($('relax') as HTMLInputElement).checked
   save('relax', String(relaxed))
   reduced = ($('reduce') as HTMLInputElement).checked
   document.body.classList.toggle('reduced', reduced)
 }
 function pose() {
+  if (w.rules.includes('silent')) return 'idle'
   return (
     [...holds.values()].at(-1) ||
     Array.from(keys)
@@ -602,9 +739,23 @@ document.addEventListener('click', async (e) => {
     ;($('clue') as HTMLInputElement).value = draft
     if (!matchMedia('(pointer:coarse)').matches) $('clue').focus()
     $('notice').textContent = ''
+    checkWords()
     return
   }
   switch (id) {
+    case 'midnight':
+    case 'againRun':
+      if (unlocked) begin(false, false, true)
+      break
+    case 'startLocal':
+    case 'startRun':
+      practice = id === 'startLocal' || !configured
+      round(-1)
+      break
+    case 'continueRun':
+      midnight!.next()
+      round(-1)
+      break
     case 'answer':
       begin(false, true)
       break
@@ -710,7 +861,8 @@ onkeydown = (e) => {
   if (paused || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'Escape') {
     e.preventDefault()
-    if (phase === 'frozen' || phase === 'error') change('street')
+    if (phase === 'briefing') home()
+    else if (phase === 'frozen' || phase === 'error') change('street')
     else pause()
     return
   }
@@ -744,6 +896,10 @@ onkeydown = (e) => {
     return
   }
   if (e.code === 'KeyR') marker = w.time + 2
+  if (gestures[e.code] && w.rules.includes('silent')) {
+    e.preventDefault()
+    return
+  }
   if (gestures[e.code] && toggle) latch(gestures[e.code])
   else keys.add(e.code)
   if (e.code.startsWith('Arrow') || gestures[e.code]) e.preventDefault()
@@ -811,7 +967,7 @@ function updateHUD() {
   $('seconds').textContent = relaxed ? '∞' : s + 's'
   document.querySelector('.heat')!.classList.toggle('cold', s <= 10)
   document.querySelector<HTMLElement>('.food')!.style.opacity = String(
-    0.4 + (0.6 * w.left) / heat[w.night],
+    0.4 + (0.6 * w.left) / w.duration,
   )
   $('you').style.cssText =
     'left:' +
@@ -827,13 +983,23 @@ function updateHUD() {
       : 0)
   if (marker === 99 && w.me.walk) marker = w.time + 0.6
   if (phase !== 'street') return
+  const rival = $('rival')
+  if (rival) {
+    const point = view.project(w.others[2], 2.15)
+    rival.hidden =
+      w.time > 3.6 ||
+      !!obstruction(w, w.others[2]) ||
+      Math.hypot(point.x - p.x, point.y - p.y) < 80
+    rival.style.left = point.x + 'px'
+    rival.style.top = point.y + 'px'
+  }
   const objective =
     w.night === 1 && w.people.every((p) => p.pose === 'wave')
       ? 'Let go, then press Look now!'
       : w.night === 2 && w.time > 3
         ? 'Rahul copies. Bunty follows. Aman steals your spot.'
         : objectives[w.night]
-  if ($('objective').textContent !== objective)
+  if (!midnight && $('objective').textContent !== objective)
     $('objective').textContent = objective
   if (w.started && beat !== Math.floor(w.time * 6)) {
     beat = Math.floor(w.time * 6)
@@ -873,6 +1039,13 @@ function updateHUD() {
           : parade(w) !== 99
             ? 'Baraat crossing → Wedding party on the move.'
             : 'Clear lane! Now’s your chance.'
+  if (midnight) {
+    const blocked = obstruction(w, w.me)
+    const rule = w.rules[Math.floor(w.time / 3.6) % w.rules.length]
+    hint = blocked
+      ? retake[blocked]
+      : (w.time < 3.6 && tease(midnight.order)) || rules[rule][1]
+  }
   if (tip && marker > w.time) hint = tip
   else tip = ''
   if (!tip && w.night === 3 && w.time % 8 > 7.36) hint = 'Dhol incoming! →'
@@ -888,7 +1061,7 @@ function updateHUD() {
     prevHint = hint
   }
   for (const k of ['dance', 'up', 'wave'])
-    $(k).setAttribute('aria-pressed', String(pose() === k))
+    $(k)?.setAttribute('aria-pressed', String(pose() === k))
   $('stick').firstElementChild!.setAttribute(
     'style',
     'transform:translate(' + jx * 48 + '%,' + jz * 48 + '%)',
@@ -899,7 +1072,10 @@ function run(now: number) {
   then = now
   if (!paused) {
     age += dt
-    if (phase === 'walkoff' && age > 1.85) change('lost')
+    if (phase === 'walkoff' && age > 1.85) {
+      change('lost')
+      if (midnight && !midnight.lives) bankRun()
+    }
     if (
       phase === 'asking' &&
       age > 2 &&
@@ -942,6 +1118,7 @@ function run(now: number) {
         )
         acc -= tick
         if (!w.left) {
+          midnight?.miss(failures, 0)
           change('walkoff')
           break
         }
@@ -988,6 +1165,7 @@ visualViewport?.addEventListener('resize', fitKeyboard)
 visualViewport?.addEventListener('scroll', fitKeyboard)
 fitKeyboard()
 onpagehide = () => {
+  bankRun()
   voice.abort()
   request?.abort()
   cam.stop()

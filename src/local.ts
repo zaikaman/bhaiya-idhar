@@ -1,5 +1,16 @@
 import { gap, type Pose, type Prop, type Point } from './game'
 export type Subject = Point & { pose: Pose; label: string; index?: number }
+const places = {
+  scooter: /scoot|yellow|scooty|peel[ia]/,
+  postbox: /post|mail|\bred\b|laal/,
+  gate: /gate|entrance/,
+  chai: /chai|tea|stall|tapri/,
+  dog: /dog|biscuit|puppy|kutta|कुत्त/,
+  barrier: /barrier|barricade|roadblock/,
+}
+
+export const namesPlace = (clue: string, l: Prop) =>
+  places[l.id].test(clue.toLowerCase())
 export function local(clue: string, people: Subject[], props: Prop[]) {
   const s = clue
     .toLowerCase()
@@ -34,17 +45,13 @@ export function local(clue: string, people: Subject[], props: Prop[]) {
       checks.push((p) => (p.pose === pose) !== no)
     }
   }
-  ;[
-    /scoot|yellow|scooty|peel[ia]/,
-    /post|mail|red|laal/,
-    /gate|entrance/,
-    /chai|tea|stall|tapri/,
-  ].forEach((r, i) => {
+  props.forEach((l) => {
+    const r = places[l.id]
     if (r.test(s)) {
       const no = /not (?:near|by|next)|away from/.test(
         s.slice(Math.max(0, s.search(r) - 20), s.search(r)),
       )
-      checks.push((p) => gap(p, props[i]) <= 1.8 !== no)
+      checks.push((p) => gap(p, l) <= 1.8 !== no)
     }
   })
   if (/black|kaal[ai]|kala/.test(s))

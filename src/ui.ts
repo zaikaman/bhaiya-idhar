@@ -1,5 +1,6 @@
 import { portrait, stamp, type Stamp } from './panels'
 import {
+  MoonStar,
   Mic,
   MapPin,
   VideoOff,
@@ -13,6 +14,7 @@ import {
   Move,
 } from 'lucide'
 const icons = {
+  MoonStar,
   Mic,
   MapPin,
   VideoOff,

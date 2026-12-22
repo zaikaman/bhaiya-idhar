@@ -21,7 +21,12 @@ export function option(
 ) {
   return `<label class="option"><span>${name}<small>${detail}</small></span><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${locked ? 'disabled' : ''}></label>`
 }
-export function guide(toggle: boolean) {
+export function guide(toggle: boolean, silent = false) {
+  if (silent)
+    return `<section class="guide"><h3>Silent Hostel</h3>
+    <div class="moveRow"><kbd>WASD</kbd> Move, or tap the street</div>
+    <div><kbd>F</kbd> Look now!</div>
+    <p>No poses or camera. Stand apart and describe your spot.</p></section>`
   return `<section class="guide"><h3>Controls</h3>
  <div class="moveRow"><kbd>WASD</kbd><span>Move, or tap the street</span></div>
  <div><kbd>Space</kbd><span>Wave</span></div>

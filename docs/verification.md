@@ -1,5 +1,24 @@
 # Gate 3 playtest notes
 
+## Midnight Madness
+
+The local demo in `demo/Midnight-Madness.mp4` runs for 58 seconds. It starts with an existing campaign completion and a fixed random seed. A black T-shirt matches twelve, two scooter pickups teach Rahul the tactic, and a four-word postbox clue wins after the scooter matches two. The recording uses the game’s local matcher and sound effects.
+
+The automated simulation checks each modifier and compatible pair and triple for a walkable, visible, location-only solution in portrait and landscape. It also covers the fifth pickup after a lost life, the three-life cap, recovery, game over, moving landmarks and hidden candidates. The browser suite includes campaign unlock, old saves, the scooter trap, editable and dictated clues, a delayed request, cancellation, a 429 retry and separate local records.
+
+### Does switching landmarks help?
+
+For 400 seeds in both orientations, the simulator started pickup three after two successful hands-up scooter tactics. It walked toward the inside edge of each landmark for 168 ticks, then held both hands up for eight ticks before taking a photo. Each comparison used two copies of the same starting scene.
+
+| Local clue | Wins | Sent misses | Free retakes |
+| --- | ---: | ---: | ---: |
+| Hands up by scooter | 21 | 662 | 117 |
+| Hands up by postbox | 749 | 25 | 26 |
+
+This measures two fixed paths and timings. Players can time a shot differently. The trial does not measure human enjoyment or live model accuracy.
+
+A separate live smoke test sent two requests from a locally served production build. “Black T-shirt” matched twelve in 12.2 seconds and “Both hands up” matched the player in 6.2 seconds. Both returned HTTP 200. A hosted smoke test and an uncoached session with campaign finishers are still outstanding.
+
 ## Gemini 3.5 Flash Lite trial
 
 After an initial 24-second timeout, seven full-size calls completed in a median 9.9 seconds. Seven smaller test pictures took a median 5.0 seconds. Both batches matched five sole non-wavers, all twelve black shirts and the student beside the yellow scooter. The smaller-photo trial used a separate resize script and one request used minimal reasoning. The game uses the provider default and exports a JPEG with a 960-pixel longest edge. Two new browser trials of “Both hands up” on desktop and emulated phone each took about eight seconds and identified the right player. Latency and accuracy can vary.

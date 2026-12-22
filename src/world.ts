@@ -1,5 +1,6 @@
-import { clamp, parade, shuffle, type World, type Point } from './game'
-import type { Subject } from './local'
+import { barricade, rickshaw, umbrella, weather, biscuit } from './midnightArt'
+import { clamp, type World, type Point } from './game'
+import { band, frame, snapshot, auto, type Frame, type Scene } from './scene'
 import {
   brush,
   cream,
@@ -13,16 +14,7 @@ import {
   type Pen,
 } from './ink'
 import { makeTitle } from './title'
-import {
-  stock,
-  road,
-  sheet,
-  scooter,
-  post,
-  dog,
-  guard,
-  random,
-} from './street'
+import { stock, road, sheet, scooter, post, dog, guard, random } from './street'
 
 export type State = {
   phase: string
@@ -32,46 +24,11 @@ export type State = {
   misses?: number
   reduced: boolean
 }
-export type Shot = { people: Subject[]; answer: string; image: string }
+export type Shot = Scene & { image: string }
 const ease = (x: number) => {
   const u = clamp(x, 0, 1)
   return u * u * (3 - 2 * u)
 }
-// Orthographic stage. The actor's depth controls foot position, scale,
-// occlusion and draw order. Inverse projection is used for tap-to-walk.
-function frame(w: World, width: number, height: number, photo = false) {
-  const u = Math.min(
-    width / (w.tall ? 10.6 : 16.6),
-    height / (w.tall ? (photo ? 13 : 14.8) : photo ? 10.1 : 11.25),
-  )
-  const x = width * 0.5,
-    y = height * 0.5 + u * (w.tall ? 0.38 : 0.81)
-  const depth = w.tall ? 0.72 : 0.74
-  const project = (p: Point, h = 0) => ({
-    x: x + u * p.x,
-    y: y + u * (p.z * depth - h),
-  })
-  const ground = (a: number, b: number) => ({
-    x: (a - x) / u,
-    z: (b - y) / (u * depth),
-  })
-  return {
-    width,
-    height,
-    x,
-    y,
-    u,
-    project,
-    ground,
-    base: project(w.props[2]).y,
-  }
-}
-type Frame = ReturnType<typeof frame>
-const band = (w: World) =>
-  Array.from({ length: 4 }, (_, i) => ({
-    x: parade(w) + (i - 1.5) * 1.01,
-    z: w.Z + 0.44,
-  })).filter((p) => Math.abs(p.x) < w.X + 1.85)
 const texture = stock()
 const rand = random(74),
   motes = Array.from({ length: 72 }, () => [rand(), rand(), rand()])
@@ -107,9 +64,11 @@ function background(c: Pen, f: Frame, w: World, t: number, bagX?: number) {
     c.fillText('Z', 19, -70 + Math.sin(3 * t) * 3)
   }
   end()
-  at(x + 0.422 * gw, base + u * 0.32, 0, u / 95)
-  dog(c, t, food, clamp(((bagX ?? 0) * 2) / w.X, -2, 2))
-  end()
+  if (!w.rules.includes('dog')) {
+    at(x + 0.422 * gw, base + u * 0.32, 0, u / 95)
+    dog(c, t, food, clamp(((bagX ?? 0) * 2) / w.X, -2, 2))
+    end()
+  }
   for (let i = 0; i < 5; i++) {
     const a = (t * 0.57 + i * 0.2) % 1
     oval(
@@ -224,11 +183,29 @@ function crowd(
     }
   } else {
     actor(
-      w.props[0],
+      w.byId('scooter'),
       () => scooter(c, reduced ? 0 : Math.max(0, Math.cos(t * 3)) ** 9),
       0.93,
     )
-    actor(w.props[1], () => post(c))
+    actor(w.byId('postbox'), () => post(c))
+    if (w.rules.includes('closed')) {
+      const b = w.byId('barrier')
+      actor(b, () => barricade(c), b.w / 1.16)
+    }
+    if (w.rules.includes('dog')) {
+      const pup = w.byId('dog')
+      actor(
+        pup,
+        () => {
+          const dir = Math.cos(w.time * 0.88) > 0 ? -1 : 1
+          c.scale(dir, 1)
+          biscuit(c, t)
+        },
+        1.18,
+      )
+    }
+    const taxi = auto(w)
+    if (taxi && !found) actor(taxi, () => rickshaw(c), 1.06)
     w.people.forEach((p, i) => {
       if (zoom > 0.69 && chosen[0] !== i) return
       actor(p, () => {
@@ -242,6 +219,7 @@ function crowd(
           rays(c, 29, -160, 1)
           rays(c, -29, -160, -1)
         }
+        if (w.umbrellas.has(p) && !found) umbrella(c, i)
         student(c, i, mode, t, reduced ? 0 : p.walk, {
           stretch,
           plate: p === w.others[4] && mode === 'wave',
@@ -254,7 +232,12 @@ function crowd(
         }
       })
     })
-    if (!reduced && found && success && w.night === 3)
+    if (
+      !reduced &&
+      found &&
+      success &&
+      (w.night === 3 || (w.order?.number && w.order.number % 5 === 0))
+    )
       for (const [a, b, k] of motes) {
         const xx = a * width,
           yy = (height * b + t * 90 * k + age * 110) % height
@@ -308,6 +291,7 @@ function crowd(
     list.sort((a, b) => a.z - b.z).forEach((a) => a.draw())
   }
   c.restore()
+  if (!found && w.order) weather(c, f, w, t)
   if (photo) return
   if (cutaway || finale || (intro && age < 2.8)) {
     const escape = phase === 'walkoff' && w.left > 0
@@ -445,30 +429,9 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     c.globalAlpha = 1
   }
   function capture(): Shot {
-    const W = w.tall ? 948 : 1376,
-      H = w.tall ? 1220 : 842
-    const pic = frame(w, W, H, true),
-      unit = pic.u,
+    const { pic, marks, tags, labels, r, people, props, answer } = snapshot(w)
+    const { width: W, height: H, u: unit } = pic,
       ctx = sheet(W, H)
-    const marks = w.people.map((p) => pic.project(p))
-    const party = band(w),
-      obstacles = [...party, ...w.props.slice(0, 2)].map((p) => pic.project(p))
-    const covered = (p: Point, q: Point) =>
-      q.z > p.z && q.z - p.z < 1.66 && Math.abs(p.x - q.x) < 0.54
-    const hidden = new Set(
-      w.people.filter((p) =>
-        [...w.people, ...party, ...w.props.slice(0, 2)].some((q) =>
-          covered(p, q),
-        ),
-      ),
-    )
-    if (hidden.has(w.me)) throw Error('hidden')
-    const labels = shuffle([...'ABCDEFGHIJKL'])
-    const people: Subject[] = w.people.flatMap((p, index) =>
-      hidden.has(p)
-        ? []
-        : [{ x: p.x, z: p.z, pose: p.pose, index, label: labels[index] }],
-    )
     road(ctx, W, H, unit, pic.base, w.tall)
     background(ctx, pic, w, time)
     crowd(
@@ -479,30 +442,12 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
       time,
       true,
     )
-    const r = Math.round(unit * 0.199),
-      tags: { x: number; y: number }[] = []
     ctx.font = 'bold ' + Math.round(r * 1.43) + 'px Arial'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    marks.forEach(({ x, y }, i) => {
-      if (hidden.has(w.people[i])) return
-      const tag = [0, -0.36, 0.36, -0.62, 0.62, -0.85, 0.85]
-        .map((d) => ({ x: x + d * unit, y: y + r * 1.22 }))
-        .find(
-          (a) =>
-            a.x > r &&
-            a.x < W - r &&
-            tags.every((b) => Math.hypot(a.x - b.x, a.y - b.y) > r * 2.12) &&
-            [...marks, ...obstacles].every(
-              (b, j) =>
-                j === i ||
-                Math.abs(b.x - a.x) > unit * 0.5 ||
-                a.y > b.y + r ||
-                a.y < b.y - unit * 2.28,
-            ),
-        )
-      if (!tag) throw Error('overlap')
-      tags.push(tag)
+    tags.forEach((tag) => {
+      const i = tag.index,
+        { x, y } = marks[i]
       const { oval, line } = brush(ctx)
       if (tag.x !== x) {
         line([x, y, tag.x, tag.y], 6, ink)
@@ -519,7 +464,7 @@ export function makeWorld(canvas: HTMLCanvasElement, w: World) {
     photo.imageSmoothingQuality = 'high'
     photo.drawImage(ctx.canvas, 0, 0, photo.canvas.width, photo.canvas.height)
     const image = photo.canvas.toDataURL('image/jpeg', 0.8)
-    return { people, answer: labels[w.people.indexOf(w.me)], image }
+    return { people, props, answer, image }
   }
   return {
     draw,

@@ -58,6 +58,7 @@ async function campaign(touch) {
   try {
     await p.goto(url)
     await p.waitForSelector('#answer')
+    assert.equal(await p.locator('#midnight').count(), 0)
     if (touch) {
       await click('help')
       await click('toggle')
@@ -116,6 +117,7 @@ async function campaign(touch) {
     assert.ok(
       (await p.innerText('.bill')).includes(touch ? '12 / 12' : '11 / 12'),
     )
+    assert.equal(await p.locator('#midnight').count(), 1)
     await click('again')
     await p.waitForSelector('#look')
     console.log(touch ? 'Touch passed' : 'Keyboard passed')
