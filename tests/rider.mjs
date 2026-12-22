@@ -58,6 +58,7 @@ try {
     })
     const click = (id) => (phone ? p.tap('#' + id) : p.click('#' + id))
     await p.goto(url)
+    await click('gameMenu')
     await click('ravi')
     assert.equal(await p.locator('#riderLocal').count(), 0)
     if (!phone) {

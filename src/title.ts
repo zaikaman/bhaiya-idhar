@@ -373,7 +373,7 @@ function chatter(c: Pen, grain: CanvasPattern, t: number, narrow: boolean) {
 }
 
 export function makeTitle(c: Pen, w: number, h: number, alternate = false) {
-  const narrow = w / h < 1.32
+  const narrow = w <= h
   const grain = c.createPattern(stock(), 'repeat')!
   const shade = sheet(W / 4, Math.ceil(H / 4))
   shade.scale(0.25, 0.25)
@@ -391,24 +391,24 @@ export function makeTitle(c: Pen, w: number, h: number, alternate = false) {
       const a = Math.min(h * 0.365, w * 0.85),
         b = h * 0.73 - a
       const cw = Math.min(w - 58, a * 1.14),
-        l = (w - cw - 54) / 2
+        l = Math.min((w - cw) / 2, w - cw - 56)
       if (initial) {
         c.fillStyle = '#ffb31b'
         c.fillRect(0, 0, w, h)
         for (let x = 0; x < w; x += 210)
           for (let y = 0; y < h; y += 210)
             c.drawImage(cover, 0, 605, 214, 214, x, y, 210, 210)
-        // Trim the crowd from the masthead when a different cover is equipped.
+        // Follow the edges of the wordmark so no sliver of street or
+        // branches gets cut off against the yellow stock.
         c.save()
         c.translate(narrow ? l : 0, 0)
-        c.scale((narrow ? cw : w * 0.365) / 616, (narrow ? a : h * 0.62) / 584)
-        if (alternate)
-          c.clip(
-            new Path2D(
-              'M0 0H425L512 52L573 44L616 125L616 279L570 414L470 509L370 584H0Z',
-            ),
-          )
-        c.drawImage(cover, 0, 0, 616, 584, 0, 0, 616, 584)
+        c.scale((narrow ? cw : w * 0.365) / 616, (narrow ? a : h * 0.62) / 616)
+        c.clip(
+          new Path2D(
+            'M0 0H425L488 46L560 43L616 127V279L568 420L512 467L470 507L370 605H0Z',
+          ),
+        )
+        c.drawImage(cover, 0, 0)
         c.restore()
       }
       if (alternate) {
@@ -423,8 +423,9 @@ export function makeTitle(c: Pen, w: number, h: number, alternate = false) {
       c.rect(-6, 0, w + 24, b)
       c.clip()
       c.translate(-6, 0)
-      c.scale((w + 24) / 1089, b / 849)
-      c.translate(-583, -80)
+      const panelHeight = Math.max(700, Math.min(849, (b * 1060) / w))
+      c.scale((w + 24) / 1060, b / panelHeight)
+      c.translate(-612, -80)
       c.scale(cover.width / W, cover.height / H)
     } else c.scale(w / W, h / H)
     c.drawImage(reduced ? cover : background!, 0, 0, W, H)

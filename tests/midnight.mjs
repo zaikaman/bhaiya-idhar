@@ -35,6 +35,8 @@ async function open(seed, phone = false) {
     { seed, phone },
   )
   await p.goto(url)
+  if (phone) await p.tap('#gameMenu')
+  else await p.click('#gameMenu')
   if (phone) await p.tap('#midnight')
   else await p.click('#midnight')
   return p
@@ -100,6 +102,7 @@ try {
     await p.evaluate(() => localStorage.getItem('bhaiya:bestAI visionfalse')),
     '11',
   )
+  await p.click('#gameMenu')
   await p.click('#midnight')
   await p.click('#startRun')
   for (let left = 2; left >= 0; left--) {

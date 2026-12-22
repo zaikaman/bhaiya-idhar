@@ -24,30 +24,34 @@ import { followups, type Call } from './rider'
 import { volatile } from './storage'
 
 const back = btn('home', 'Back to gate', 'ArrowLeft', 'link')
-export function gate(tools: string, unlocked: boolean, live: boolean) {
-  const p = profile(),
-    d = active()
-  const dailyStatus = !d
-    ? '10 pickups'
-    : d.scores.length === 10
-      ? sum(d.scores) + '/30 · Results'
-      : 'Resume #' + (d.scores.length + 1)
-  const art = { sunrise: 'daily', chase: 'midnight' }[
-    p.menu as 'sunrise' | 'chase'
-  ]
+export function gate(tools: string) {
+  const cover = profile().menu
+  const art = cover === 'sunrise' ? 'daily' : cover === 'chase' ? 'midnight' : ''
   return `${art ? '<img alt="" class="variant" src="/' + art + '.webp">' : ''}
- <header><div class="loc">${icon('MapPin')} Hostel Gate 3 <i></i> 11:47 PM</div>
- <button id="locker" aria-label="Rewards and shop, ${rank(p.best)}, ${p.balance} samosas">${icon('Trophy')}<span>Rewards</span>${samosa}${p.balance}</button>${tools}</header>
  <section class="start">${title}
  <div class="caller">Ravi is calling…</div>
  ${btn('answer', 'Answer call', 'Phone', 'yellow')}
- <div class="storyLine">4-night story${live ? ' <i></i> AI vision' : ''}</div>
+ <button id="gameMenu" aria-haspopup="dialog">${icon('Menu')} Game menu</button>
  </section>
- <footer class="editions">
+ <header>${tools}</header>`
+}
+export function gameMenu(unlocked: boolean, live: boolean) {
+  const p = profile(),
+    d = active()
+  const dailyStatus = !d
+    ? 'Ten pickups a day'
+    : d.scores.length === 10
+      ? sum(d.scores) + '/30 · Results'
+      : 'Resume pickup #' + (d.scores.length + 1)
+  return `<div class="menuHeading"><h2 id="menuTitle">Game menu</h2>
+ ${btn('closeMenu', 'Close menu', 'X', 'circle')}</div>
+ <div class="editions">
+ <button id="story"><img src="/cover.webp" alt=""><span>Story mode<small>Four nights${live ? ' · AI vision' : ''}</small></span></button>
  <button id="daily"><img src="/daily.webp" alt=""><span>Daily 10<small>${dailyStatus}</small></span></button>
  <button id="ravi"><img src="/ravi.webp" alt=""><span>Play as Ravi<small>Find the caller</small></span></button>
- ${unlocked ? '<button id="midnight"><img src="/midnight.webp" alt=""><span>Midnight Madness<small>Endless</small></span></button>' : ''}
- </footer>`
+ <button id="midnight" ${unlocked ? '' : 'disabled'}><img src="/midnight.webp" alt=""><span>Midnight Madness<small>${unlocked ? 'Endless pickups' : icon('Lock') + ' Finish Night 4 to unlock'}</small></span></button>
+ </div>
+ <button id="locker" aria-label="Rewards and shop, ${rank(p.best)}, ${p.balance} samosas">${icon('Trophy')} Rewards &amp; shop <span>${samosa} ${p.balance}</span></button>`
 }
 export type AlbumTab = 'badges' | 'ranks' | 'shop'
 export function locker(tab: AlbumTab) {

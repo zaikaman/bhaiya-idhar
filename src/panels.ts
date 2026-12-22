@@ -36,6 +36,7 @@ export function guide(toggle: boolean, silent = false) {
  <p id="tipMode">${toggle ? 'Tap a pose again to stop.' : 'Hold a pose to keep it going.'}</p></section>`
 }
 const symbols = {
+  Menu: '<path d="M1 5L35 2L34 8L2 10ZM3 14L32 12L33 18L2 20ZM1 24L34 22L32 28L1 30Z"/>',
   Volume2:
     '<path d="M3 11L10 10L21 2L20 29L10 21L3 22Z"/><path d="M25 10Q30 15 25 21M29 5Q37 15 29 26" fill="none" stroke="currentColor" stroke-width="3.4"/>',
   VolumeX:

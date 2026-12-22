@@ -18,6 +18,7 @@ import '@fontsource/comic-neue/latin-700.css'
 import { portrait, option, guide, paper } from './panels'
 import { ready } from './street'
 import './style.css'
+import './title.css'
 import './menu.css'
 import './midnight.css'
 import { get, save } from './storage'
@@ -35,6 +36,7 @@ import {
 } from './daily'
 import {
   gate,
+  gameMenu,
   locker,
   type AlbumTab,
   dailyBrief,
@@ -477,7 +479,7 @@ function render() {
   let html = ''
   if (phase === 'title') {
     alternate = profile().menu !== 'original'
-    html = gate(tools(), unlocked, configured)
+    html = gate(tools())
   } else if (phase === 'album') {
     html = locker(albumTab)
   } else if (phase === 'riderIntro') {
@@ -745,13 +747,14 @@ function begin(intro = false, endless = false) {
     change('briefing')
   } else round(0, intro)
 }
-function home() {
+function home(backToMenu = false) {
   checkpointDaily()
   bankRun()
   cam.stop()
   begin(false)
   change('title')
-  if (gateFocus) $(gateFocus)?.focus({ preventScroll: true })
+  if (backToMenu && gateFocus) openMenu(gateFocus)
+  else $(gateFocus ? 'gameMenu' : 'answer').focus({ preventScroll: true })
   gateFocus = ''
 }
 function freeze() {
@@ -938,6 +941,40 @@ function after() {
     change('street')
   }
 }
+function openMenu(focus = 'story') {
+  sound(!muted)
+  cue('paper')
+  paused = true
+  modal.className = 'gameMenu'
+  modal.setAttribute('closedby', 'any')
+  modal.setAttribute('aria-labelledby', 'menuTitle')
+  modal.innerHTML = gameMenu(unlocked, configured)
+  modal.showModal()
+  $(focus).focus()
+}
+function closeMenu() {
+  paused = false
+  modal.close()
+  modal.removeAttribute('closedby')
+  modal.replaceChildren()
+  $('gameMenu').focus({ preventScroll: true })
+}
+modal.onkeydown = (event) => {
+  if (!modal.classList.contains('gameMenu') || !event.key.startsWith('Arrow'))
+    return
+  event.preventDefault()
+  const buttons = Array.from(
+    modal.querySelectorAll<HTMLButtonElement>('button:enabled'),
+  )
+  const current = buttons.indexOf(document.activeElement as HTMLButtonElement)
+  const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown'
+  const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight'
+  const across = $('story').offsetTop === $('daily').offsetTop
+  const step =
+    vertical && across && current > 0 && current < buttons.length - 1 ? 2 : 1
+  const next = current + (forward ? step : -step)
+  buttons[Math.max(0, Math.min(next, buttons.length - 1))].focus()
+}
 function pause(camera = false) {
   paused = true
   voice.abort()
@@ -990,11 +1027,12 @@ function resume() {
     const done = queued
     queued = undefined
     done()
-  } else if (phase === 'street' || phase === 'title') render()
-  else if (phase === 'frozen') render()
+  } else if (phase === 'title') $('help').focus({ preventScroll: true })
+  else if (phase === 'street' || phase === 'frozen') render()
 }
 modal.oncancel = (e) => {
   e.preventDefault()
+  if (modal.classList.contains('gameMenu')) return closeMenu()
   if ($('cancel')) cam.stop()
   resume()
 }
@@ -1070,8 +1108,15 @@ document.addEventListener('click', async (e) => {
   }
   if (id.startsWith('pick-')) return pick(id.slice(5))
   if (id.startsWith('ask-')) return askCaller(id.slice(4) as Question)
-  if (phase === 'title' && !['help', 'mute'].includes(id)) gateFocus = id
+  if (phase === 'title' && modal.open && modal.classList.contains('gameMenu')) {
+    closeMenu()
+    if (id === 'closeMenu') return
+    gateFocus = id
+  }
   switch (id) {
+    case 'gameMenu':
+      openMenu()
+      break
     case 'locker':
     case 'shop':
     case 'ranks':
@@ -1127,7 +1172,10 @@ document.addEventListener('click', async (e) => {
       break
     case 'midnight':
     case 'againRun':
-      if (unlocked) begin(false, true)
+      if (unlocked) {
+        gateFocus = 'midnight'
+        begin(false, true)
+      }
       break
     case 'startRun':
       round(-1)
@@ -1136,6 +1184,7 @@ document.addEventListener('click', async (e) => {
       midnight!.next()
       round(-1)
       break
+    case 'story':
     case 'answer':
       begin(true)
       break
@@ -1168,6 +1217,7 @@ document.addEventListener('click', async (e) => {
         muted ? 'Sound on' : 'Mute',
         muted ? 'VolumeX' : 'Volume2',
       )
+      if (!e.detail) $('mute').focus()
       notes([440, 660])
       break
     case 'wave':
@@ -1230,7 +1280,9 @@ onkeydown = (e) => {
   if (paused || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'Escape') {
     e.preventDefault()
-    if (['briefing', 'album', 'riderIntro', 'rider'].includes(phase)) home()
+    if (phase === 'title') openMenu()
+    else if (['briefing', 'album', 'riderIntro', 'rider'].includes(phase))
+      home(true)
     else if (phase === 'frozen') change('street')
     else pause()
     return
@@ -1554,6 +1606,9 @@ function run(now: number) {
       })
       if ($('seconds')) updateHUD()
     }
+  } else if (phase === 'title') {
+    // Keep the paused cover aligned when the device rotates in a menu.
+    view.draw({ phase, age, labels, reduced, alternate })
   }
   requestAnimationFrame(run)
 }

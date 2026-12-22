@@ -58,7 +58,20 @@ async function campaign(touch) {
   try {
     await p.goto(url)
     await p.waitForSelector('#answer')
-    assert.equal(await p.locator('#midnight').count(), 0)
+    assert.equal(await p.locator('main button').count(), 4)
+    if (touch) await click('gameMenu')
+    else await press('Escape')
+    await p.waitForSelector('#story:focus')
+    assert.ok(await p.isDisabled('#midnight'))
+    if (touch) await click('closeMenu')
+    else {
+      await press('ArrowDown')
+      await p.waitForSelector('#ravi:focus')
+      await press('ArrowUp')
+      await p.waitForSelector('#story:focus')
+      await press('Escape')
+    }
+    await p.waitForSelector('#gameMenu:focus')
     if (touch) {
       await click('help')
       await click('toggle')
@@ -66,6 +79,8 @@ async function campaign(touch) {
       await click('answer')
       await click('skip')
     } else {
+      await p.reload()
+      await p.waitForSelector('#answer')
       await press('Enter')
       await p.waitForSelector('#skip')
       await press('Enter')

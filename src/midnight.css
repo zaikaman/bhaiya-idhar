@@ -14,12 +14,6 @@ button.midnight {
   fill: var(--gold);
   width: 1em;
 }
-.start:has(.midnight) {
-  gap: clamp(6px, 1.6vh, 16px);
-}
-.start:has(.midnight) .caller {
-  display: none;
-}
 .ticket .midnight {
   margin: 16px 0 3px;
   font-size: 22px;
@@ -227,9 +221,6 @@ button.midnight {
   }
 }
 @media (max-aspect-ratio: 132/100) {
-  .start:has(.midnight) {
-    gap: 10px;
-  }
   button.midnight {
     font-size: 21px;
   }
@@ -270,16 +261,6 @@ button.midnight {
   }
 }
 @media (max-height: 550px) and (orientation: landscape) {
-  .title .start:has(.midnight) {
-    top: 54%;
-    height: 32%;
-    gap: 6px;
-  }
-  .title .midnight {
-    font-size: 16px;
-    min-height: 40px;
-    padding: 6px 12px;
-  }
   .special {
     flex-direction: row;
     width: 96vw;

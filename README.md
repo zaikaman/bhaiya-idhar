@@ -2,7 +2,7 @@
 
 **47 black T-shirts. One biryani. Find me.**
 
-![Bhaiya, Idhar! Answer Ravi’s call, play Daily 10 or try a shift as Ravi](docs/gate.jpg)
+![Bhaiya, Idhar! Answer Ravi’s call or open the game menu](docs/gate.jpg)
 
 It’s 11:47 PM. You’ve told the delivery rider you’re wearing black. Unfortunately, you live at an engineering college.
 
@@ -22,6 +22,10 @@ Open [Hostel Gate 3](http://127.0.0.1:3000). The dev command starts Vite and the
 For live vision, copy `.env.example` to `.env` if you don't already have one. Set `AI_API_KEY` and restart the server. The example uses `AI_BASE_URL=https://cheapkeyai.shop/v1` and `AI_MODEL=gemini-3.5-flash-lite`. Restart the server after changing models. Only the Node process reads these variables. Never prefix them with `VITE_`.
 
 ## Play
+
+Choose **Answer Call** or press Enter on the cover to start the four-night story. Open **Game Menu** with a tap or Escape for Daily 10, Play as Ravi, Midnight Madness and Rewards & Shop. Use the arrow keys or Tab to browse and Enter to choose.
+
+![Game menu with the four modes and samosa balance](docs/game-menu.jpg)
 
 | What you want | Keyboard | Touch or mouse |
 | --- | --- | --- |
@@ -74,7 +78,7 @@ After the tenth pickup, preview the score and share or copy it. The best clue st
 
 ## Rewards
 
-Open the trophy on the cover for your rank, achievements and shop. Reputation uses the most deliveries in one run. Prior campaign completions and Midnight records count toward reputation. Only newly earned samosas go into your wallet. Choose a design to buy and equip it. The two alternate covers are still comic panels. Menu art and receipt designs stay outside the rider’s photo.
+Open **Game Menu → Rewards & Shop** for your rank, achievements and shop. Reputation uses the most deliveries in one run. Prior campaign completions and Midnight records count toward reputation. Only newly earned samosas go into your wallet. Choose a design to buy and equip it. The two alternate covers are still comic panels. Menu art and receipt designs stay outside the rider’s photo.
 
 ## Play as Ravi
 

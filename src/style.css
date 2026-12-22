@@ -245,9 +245,6 @@ button:focus-visible {
 }
 header,
 .tools,
-.loc,
-.caller,
-footer,
 .dock,
 .utility,
 .actions,
@@ -259,8 +256,7 @@ form,
   align-items: center;
   gap: 10px;
 }
-header,
-footer {
+header {
   justify-content: space-between;
   position: absolute;
   left: var(--pad);
@@ -273,108 +269,6 @@ header {
 small {
   display: block;
   font-size: 0.9rem;
-}
-.title header {
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 20px;
-  z-index: 1;
-}
-.title .loc,
-#mode,
-.title .link {
-  font: 400 clamp(16px, 1.38vw, 23px)/1 var(--display);
-  letter-spacing: 0.048em;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 0;
-  transform: rotate(-1deg);
-  gap: 9px;
-  padding: 8px 12px;
-}
-.loc i {
-  background: var(--gold);
-  width: 4px;
-  height: 4px;
-}
-.loc svg {
-  color: var(--gold);
-}
-.title .loc {
-  align-self: center;
-  mask: var(--brush) center/100% 100%;
-  padding: 12px 32px;
-}
-.start {
-  position: absolute;
-  left: 2.2%;
-  width: 27%;
-  top: 64%;
-  height: 27%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  color: var(--ink);
-  gap: clamp(4px, 1.2vh, 14px);
-  transform: rotate(-2deg);
-}
-.caller {
-  font:
-    700 clamp(18px, min(2vw, 3.45vh), 42px)/1.08 Kalam,
-    cursive;
-}
-#answer {
-  width: 94%;
-  height: clamp(54px, 9vh, 105px);
-  font-size: clamp(24px, min(3vw, 5.3vh), 60px);
-  text-shadow: 1px 2px #741b0b;
-  gap: 0.42em;
-}
-#answer svg {
-  fill: currentColor;
-  width: 0.81em;
-  animation: buzz 1.65s infinite;
-}
-.start p {
-  font-size: clamp(13px, min(1.22vw, 2.1vh), 24px);
-  margin: 4px 0 0;
-  text-align: center;
-  font-weight: 800;
-}
-footer {
-  bottom: max(env(safe-area-inset-bottom), 12px);
-  right: auto;
-  left: 2.5%;
-  width: 27%;
-  justify-content: center;
-  gap: 5%;
-}
-.title .link {
-  padding: 0;
-  background: none;
-  color: var(--ink);
-  text-transform: none;
-  font: 400 clamp(16px, 1.38vw, 24px) var(--display);
-  gap: 4px;
-}
-.title .link svg {
-  fill: currentColor;
-  width: 1em;
-}
-#mode {
-  display: flex;
-  align-items: center;
-  padding: 7px 17px;
-  mask: var(--brush) center/100% 100%;
-  white-space: nowrap;
-}
-#mode:before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  background: var(--gold);
-  border-radius: 50%;
 }
 @keyframes buzz {
   4%,
@@ -1038,44 +932,6 @@ body:not(.street) #preview {
   .photoTop {
     gap: 5px;
   }
-  .title .loc {
-    display: none;
-  }
-}
-@media (max-aspect-ratio: 132/100) {
-  .title header {
-    right: 9px;
-    top: 9px;
-  }
-  .title .loc {
-    display: none;
-  }
-  .title .tools {
-    flex-direction: column;
-  }
-  .start {
-    left: 7%;
-    top: 73%;
-    width: 86%;
-    height: 20%;
-    gap: 5px;
-  }
-  #answer {
-    width: min(100%, 400px);
-    height: clamp(46px, 7vh, 70px);
-    font-size: clamp(21px, 3.6vh, 38px);
-  }
-  .caller {
-    font-size: clamp(18px, 2.8vh, 30px);
-  }
-  .start p {
-    font-size: clamp(13px, 1.85vh, 19px);
-  }
-  footer {
-    bottom: max(2px, env(safe-area-inset-bottom));
-    width: 94%;
-    left: 3%;
-  }
 }
 @media (max-aspect-ratio: 10/11) {
   .order {
@@ -1186,30 +1042,6 @@ body:not(.street) #preview {
   }
 }
 @media (max-height: 550px) and (orientation: landscape) {
-  .title .caller,
-  .title .start p {
-    display: none;
-  }
-  .title .start {
-    top: 64%;
-    height: 21%;
-    width: 32%;
-    left: 1%;
-  }
-  .title #answer {
-    height: 46px;
-    font-size: 22px;
-  }
-  .title footer {
-    bottom: max(3px, env(safe-area-inset-bottom));
-    gap: 10px;
-    width: max(36%, 224px);
-    left: 1%;
-  }
-  .title .link,
-  #mode {
-    font-size: 12px;
-  }
   .dock {
     bottom: 9px;
     gap: 20px;
