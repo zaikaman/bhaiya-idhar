@@ -1,0 +1,74 @@
+# Bhaiya, Idhar!
+
+**47 black T-shirts. One biryani. Find me.**
+
+![Ravi takes a call on his coral scooter at Hostel Gate 3](docs/gate.jpg)
+
+It’s 11:47 PM. You’ve told the delivery rider you’re wearing black. Unfortunately, you live at an engineering college.
+
+Answer Ravi’s call, move into the light and give him a clue he can use. Each night lasts 30–50 seconds of active play. You have all the time you need to type.
+
+## Run it
+
+Use Node.js 24 and npm. Chrome or another recent WebGL 2 browser with graphics acceleration works best.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [Hostel Gate 3](http://127.0.0.1:3000). The dev command starts Vite and the API together. No key is required for local practice.
+
+For live vision, copy `.env.example` to `.env` if you don't already have one. Set `AI_API_KEY` and restart the server. Keep `AI_BASE_URL=https://cheapkeyai.shop/v1` and `AI_MODEL=gpt-6-luna`. Only the Node process reads these variables. Never prefix them with `VITE_`.
+
+## Play
+
+| What you want | Keyboard | Touch or mouse |
+| --- | --- | --- |
+| Move | WASD or arrow keys | Tap the street or drag the portrait thumb stick |
+| Wave | Hold Space | Hold Wave |
+| Both hands up | Hold E | Hold Hands up |
+| Dance | Hold Q | Hold Dance |
+| Find your student | R | Find me |
+| Freeze the moment | F or Enter | Look now! |
+| Send a clue | Enter | Send clue |
+| Retake for free | Escape while composing | Retake |
+| Pause and settings | Escape | Pause |
+
+Use **Toggle gestures** if you only have one pointer. **Relaxed play** is available from the question mark at the gate. Pause or tap the eye on a photo for a scene description. The same English and Romanized Hinglish clues work whether typed or chosen from the editable suggestions.
+
+- **The Black T-Shirt Incident** starts with twelve candidates. Try “Black T-shirt” to see why Ravi needs a landmark.
+- **The Great Indian Copycat** rewards timing. Hold Wave for two seconds, release, freeze and try “Only one not waving.” The gate’s **Practice copycats** shortcut opens this night locally.
+- **Hostel Avengers** adds a mimic, a follower and a friend who claims your landmark. Try doubling back.
+- **The Baraat** has three seconds of wedding traffic and five seconds of breathing room. A place and a gesture together are a strong clue.
+
+Three sent misses or cold rice end a night. Vague clues cost three seconds, no match costs two, and sending Ravi to the wrong person costs five. Win on clue one, two or three for three, two or one samosas. A retry keeps the earlier nights. Completed campaigns have separate best scores for timed, relaxed, live and local play. Camera access is optional throughout.
+
+## What the rider actually sees
+
+The browser runs a 60 Hz TypeScript simulation. Three.js draws original articulated characters and instanced street props. The heads-up display is HTML. On **Look now!** an offscreen render freezes the same instant and shuffles A–L under the visible candidates. The game shows that exact JPEG before submission. The tag map and the identity of your student stay in the browser.
+
+The Express endpoint `POST /api/identify` accepts only `requestId`, `allowedLabels`, `sceneDataUrl` and `clue`. It validates the JPEG with Sharp and sends a single Chat Completions request to the configured external provider. The model returns a set of matching letters. The browser checks that set against its private snapshot. A valid wrong answer stands. Jokes and scorekeeping are local. The game server does not persist clues or images. Leave personal information out of clues.
+
+Live vision can miscount or miss people. After eight seconds you can stop waiting. The server times out at 24 seconds. On infrastructure failure, retry the same picture or choose **Continue locally** at no cost. A local attempt puts the whole run in practice. Local matching checks visible poses, negation and distances to landmark edges (1.8 units). It has a smaller vocabulary than the model. It cannot interpret arbitrary prose. Overlapping characters may require a free retake.
+
+**Use camera** loads MediaPipe only after consent. It checks wrists against shoulders on this device. One raised wrist waves and two raise both hands. Hide only conceals the local preview. Camera off, returning to the gate or leaving the page stops the tracks. No microphone, webcam frames or tracking coordinates enter the rider request. MediaPipe may attempt usage telemetry. The production content security policy blocks off-origin browser connections. See [MediaPipe’s notice](public/licenses/MediaPipe-NOTICE.txt).
+
+## Build, test and deploy
+
+```sh
+npm test
+npm run build
+npm start
+```
+
+For browser tests leave the server running and run `npm run test:browser` in a second terminal with Chrome installed. Override `GAME_URL` to test a different local port. The tests use local practice or intercepted responses and do not spend provider credits. See [playtest notes](docs/verification.md) for the separate live run.
+
+Deploy the repository as a Node web service with HTTPS, including the server and runtime dependencies. A static upload of `dist` alone cannot run the game API. Use `npm ci --include=dev && npm run build` for the build and `npm start` for the service. Supply the three AI variables through the host’s secret settings. Set `PORT` if the host requires it. Keep the original Host header through the reverse proxy. Allow requests up to 1 MB and an upstream timeout above 26 seconds.
+
+`GET /api/status` reports whether vision is configured. Test a real clue in a fresh browser after deployment. Verify the camera permission flow over HTTPS. Keep provider spending limits enabled. The server allows four simultaneous inferences, 24 requests per client per minute and 500 provider calls per process lifetime by default. Set `CALL_LIMIT` for a smaller budget. The process counters reset on restart. A proxy may share one IP budget across users. Use shared rate limiting for multiple replicas.
+
+## Credits
+
+Street, rigs, textures, dialogue and game sounds are original procedural work. The client uses Three.js, Lucide, Lilita One, Instrument Sans and MediaPipe Tasks Vision. The [Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) is bundled for on-device controls. Third-party notices and font licenses are in [public/licenses](public/licenses).
+
